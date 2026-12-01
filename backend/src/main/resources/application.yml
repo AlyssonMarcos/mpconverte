@@ -1,0 +1,34 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: mp-converte-backend
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  # Caminho do executavel do yt-dlp (no container ja esta no PATH)
+  ytdlp-binary: ${YTDLP_BINARY:yt-dlp}
+  # Pasta onde os arquivos baixados ficam temporariamente
+  download-dir: ${DOWNLOAD_DIR:${java.io.tmpdir}/mp-converte}
+  # Quantos downloads simultaneos o servidor executa
+  max-concurrent-downloads: ${MAX_CONCURRENT_DOWNLOADS:3}
+  # Tempo maximo de um download antes de ser cancelado
+  download-timeout: ${DOWNLOAD_TIMEOUT:30m}
+  # Tempo que o arquivo fica disponivel antes de ser apagado
+  file-ttl: ${FILE_TTL:30m}
+  # Hosts aceitos (o subdominio tambem e aceito, ex.: m.youtube.com)
+  allowed-hosts:
+    - youtube.com
+    - youtu.be
+    - youtube-nocookie.com

@@ -1,0 +1,90 @@
+# MP Converte
+
+Site para baixar vídeos do YouTube em **MP4** ou extrair o áudio em **MP3**, usando o
+[yt-dlp](https://github.com/yt-dlp/yt-dlp) (código aberto).
+
+| Pasta       | Tecnologia                                   |
+|-------------|----------------------------------------------|
+| `backend/`  | Java 21 + Spring Boot 4 (API REST + yt-dlp)  |
+| `frontend/` | React 19 + Vite, servido por nginx em produção |
+
+## Como funciona
+
+```
+Navegador ──► nginx (frontend :80) ──/api──► Spring Boot (:8080) ──► yt-dlp + ffmpeg
+```
+
+1. `POST /api/videos/info` `{ "url": "..." }` → título, canal, miniatura e duração.
+2. `POST /api/downloads` `{ "url": "...", "format": "MP4" | "MP3", "quality": 720 }` → cria o job.
+3. `GET /api/downloads/{id}` → status (`QUEUED`, `DOWNLOADING`, `PROCESSING`, `DONE`, `ERROR`) e progresso.
+4. `GET /api/downloads/{id}/file` → entrega o arquivo. Ele é apagado após `FILE_TTL` (padrão 30 min).
+
+Só são aceitos links do YouTube (`youtube.com`, `youtu.be`, `youtube-nocookie.com`). Isso impede
+que o servidor seja usado para acessar outros sites ou a rede interna.
+
+## Produção (Docker)
+
+Requisitos: Docker e Docker Compose.
+
+```bash
+cp .env.example .env      # ajuste porta e limites se quiser
+docker compose up -d --build
+```
+
+Acesse `http://localhost` (ou a porta definida em `APP_PORT`).
+
+Comandos úteis:
+
+```bash
+docker compose logs -f backend   # logs da API / yt-dlp
+docker compose ps                # status e healthcheck
+docker compose down              # parar
+docker compose up -d --build     # atualizar após um git pull
+```
+
+O container do backend já inclui `yt-dlp`, `ffmpeg`, `python3` e `deno` (runtime JS que o yt-dlp
+usa no YouTube). Por padrão o yt-dlp se atualiza ao iniciar o container (`YTDLP_AUTO_UPDATE=true`),
+porque o YouTube muda com frequência. Se os downloads pararem de funcionar, reinicie o backend:
+`docker compose restart backend`.
+
+## Desenvolvimento local
+
+**Backend** (precisa do `yt-dlp` e do `ffmpeg` instalados e no PATH):
+
+```bash
+cd backend
+./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
+./mvnw test
+```
+
+No Windows: `winget install yt-dlp.yt-dlp` e `winget install Gyan.FFmpeg`.
+
+**Frontend** (o Vite repassa `/api` para `localhost:8080`):
+
+```bash
+cd frontend
+npm install
+npm run dev                     # http://localhost:5173
+```
+
+## Configuração
+
+| Variável                   | Padrão | Descrição                                   |
+|----------------------------|--------|---------------------------------------------|
+| `APP_PORT`                 | `80`   | Porta pública do site                       |
+| `MAX_CONCURRENT_DOWNLOADS` | `3`    | Downloads simultâneos                       |
+| `DOWNLOAD_TIMEOUT`         | `30m`  | Tempo máximo por download                   |
+| `FILE_TTL`                 | `30m`  | Tempo até o arquivo ser apagado             |
+| `YTDLP_AUTO_UPDATE`        | `true` | Atualiza o yt-dlp ao iniciar o container    |
+| `YTDLP_VERSION`            | `latest` | Versão do yt-dlp instalada no build       |
+
+## Antes de expor na internet
+
+- Coloque HTTPS na frente (Caddy, Traefik, ou Nginx Proxy Manager com Let's Encrypt).
+- Adicione limite de requisições por IP. Hoje qualquer pessoa pode enfileirar downloads.
+- Os jobs ficam em memória: reiniciar o backend descarta downloads em andamento.
+
+## Aviso legal
+
+Use apenas para conteúdo que você tem direito de baixar. Respeite os direitos autorais e os
+Termos de Serviço do YouTube.

@@ -1,0 +1,11 @@
+* text=auto
+
+# Scripts executados no Linux (containers) precisam de LF
+*.sh text eol=lf
+mvnw text eol=lf
+Dockerfile text eol=lf
+nginx.conf text eol=lf
+
+# Scripts do Windows
+*.cmd text eol=crlf
+*.bat text eol=crlf
