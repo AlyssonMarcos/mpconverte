@@ -33,6 +33,11 @@ docker compose up -d --build
 
 Acesse `http://localhost` (ou a porta definida em `APP_PORT`).
 
+> **Windows:** se o terminal abrir com o drive em minúsculo (`c:\`, comum no VS Code), o
+> `docker compose` falha com `additional privileges requested: pass "--allow=fs.read=...\Dockerfile"`.
+> Use o atalho `.\compose` no lugar de `docker compose`, que corrige isso:
+> `.\compose up -d --build`, `.\compose logs -f backend`, `.\compose down`.
+
 Comandos úteis:
 
 ```bash
