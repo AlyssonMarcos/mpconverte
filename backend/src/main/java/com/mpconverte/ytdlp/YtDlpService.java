@@ -5,10 +5,10 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.TimeUnit;
 import java.util.function.DoubleConsumer;
 import java.util.regex.Matcher;
@@ -45,7 +45,7 @@ public class YtDlpService {
     public VideoInfo fetchInfo(String url) {
         List<String> cmd = List.of(
                 props.ytdlpBinary(),
-                "--skip-download", "--no-playlist", "--no-warnings",
+                "--skip-download", "--no-playlist", "--playlist-items", "1", "--no-warnings",
                 "--print", "%(id)s",
                 "--print", "%(title)s",
                 "--print", "%(uploader)s",
@@ -75,7 +75,9 @@ public class YtDlpService {
             DoubleConsumer onProgress) {
         List<String> cmd = new ArrayList<>(List.of(
                 props.ytdlpBinary(),
-                "--no-playlist", "--newline",
+                // --no-playlist so vale para links de video dentro de playlist; links de
+                // playlist/canal puros baixariam tudo, entao limitamos ao primeiro item.
+                "--no-playlist", "--playlist-items", "1", "--newline",
                 "--progress-template", "download:" + PROGRESS_PREFIX + "%(progress._percent_str)s",
                 "--windows-filenames", "--trim-filenames", "150",
                 "-o", "%(title)s.%(ext)s"));
@@ -90,7 +92,8 @@ public class YtDlpService {
         }
         cmd.addAll(List.of("--", url));
 
-        Deque<String> tail = new ArrayDeque<>();
+        // Concorrente: a thread leitora pode ainda estar escrevendo quando lemos o resultado.
+        Deque<String> tail = new ConcurrentLinkedDeque<>();
         int exit = run(cmd, outputDir, props.downloadTimeout().toSeconds(), line -> {
             if (line.startsWith(PROGRESS_PREFIX)) {
                 Matcher m = PERCENT.matcher(line);
@@ -141,16 +144,23 @@ public class YtDlpService {
 
         try {
             if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
-                process.destroyForcibly();
+                kill(process);
+                reader.join(TimeUnit.SECONDS.toMillis(5));
                 throw new ApiException(HttpStatus.GATEWAY_TIMEOUT, "Tempo limite excedido");
             }
             reader.join(TimeUnit.SECONDS.toMillis(5));
             return process.exitValue();
         } catch (InterruptedException e) {
-            process.destroyForcibly();
+            kill(process);
             Thread.currentThread().interrupt();
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Operacao interrompida");
         }
+    }
+
+    /** Encerra o yt-dlp e os filhos dele (ex.: ffmpeg), que nao morrem junto com o pai. */
+    private static void kill(Process process) {
+        process.descendants().forEach(ProcessHandle::destroyForcibly);
+        process.destroyForcibly();
     }
 
     private static String orNull(String v) {

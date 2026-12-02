@@ -17,6 +17,7 @@ public class DownloadJob {
     private volatile double progress;
     private volatile Path file;
     private volatile String error;
+    private volatile Instant finishedAt;
 
     public DownloadJob(String url, MediaFormat format, Integer maxHeight) {
         this.url = url;
@@ -33,18 +34,37 @@ public class DownloadJob {
     public double getProgress() { return progress; }
     public Path getFile() { return file; }
     public String getError() { return error; }
+    /** Momento em que o job terminou (DONE ou ERROR); nulo enquanto esta em andamento. */
+    public Instant getFinishedAt() { return finishedAt; }
 
-    void setStatus(JobStatus status) { this.status = status; }
-    void setProgress(double progress) { this.progress = progress; }
+    public boolean isFinished() {
+        return status == JobStatus.DONE || status == JobStatus.ERROR;
+    }
 
-    void complete(Path file) {
+    // Atualizacoes de progresso podem chegar atrasadas (thread leitora do yt-dlp);
+    // depois de DONE/ERROR elas sao ignoradas para o job nao "voltar" a andamento.
+    synchronized void setStatus(JobStatus status) {
+        if (!isFinished()) {
+            this.status = status;
+        }
+    }
+
+    synchronized void setProgress(double progress) {
+        if (!isFinished()) {
+            this.progress = progress;
+        }
+    }
+
+    synchronized void complete(Path file) {
         this.file = file;
         this.progress = 100;
+        this.finishedAt = Instant.now();
         this.status = JobStatus.DONE;
     }
 
-    void fail(String error) {
+    synchronized void fail(String error) {
         this.error = error;
+        this.finishedAt = Instant.now();
         this.status = JobStatus.ERROR;
     }
 }

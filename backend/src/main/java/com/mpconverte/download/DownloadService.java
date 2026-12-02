@@ -8,9 +8,13 @@ import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import org.slf4j.Logger;
@@ -32,6 +36,8 @@ public class DownloadService {
     private static final Logger log = LoggerFactory.getLogger(DownloadService.class);
     /** Resolucoes aceitas para MP4 (null = melhor disponivel). */
     public static final Set<Integer> ALLOWED_HEIGHTS = Set.of(360, 480, 720, 1080, 1440, 2160);
+    /** Quantos jobs podem esperar na fila por worker antes de recusar novos. */
+    private static final int MAX_QUEUED_PER_WORKER = 10;
 
     private final Map<String, DownloadJob> jobs = new ConcurrentHashMap<>();
     private final AppProperties props;
@@ -41,8 +47,12 @@ public class DownloadService {
     public DownloadService(AppProperties props, YtDlpService ytDlp) throws IOException {
         this.props = props;
         this.ytDlp = ytDlp;
-        this.executor = Executors.newFixedThreadPool(Math.max(1, props.maxConcurrentDownloads()));
+        int workers = Math.max(1, props.maxConcurrentDownloads());
+        // Fila limitada: sem limite, qualquer cliente poderia enfileirar jobs sem fim.
+        this.executor = new ThreadPoolExecutor(workers, workers, 0L, TimeUnit.MILLISECONDS,
+                new ArrayBlockingQueue<>(workers * MAX_QUEUED_PER_WORKER));
         Files.createDirectories(props.downloadDir());
+        deleteOrphanJobDirs();
     }
 
     public DownloadJob start(String url, MediaFormat format, Integer maxHeight) {
@@ -51,7 +61,13 @@ public class DownloadService {
         }
         DownloadJob job = new DownloadJob(url, format, format == MediaFormat.MP3 ? null : maxHeight);
         jobs.put(job.getId(), job);
-        executor.submit(() -> process(job));
+        try {
+            executor.submit(() -> process(job));
+        } catch (RejectedExecutionException e) {
+            jobs.remove(job.getId());
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Servidor ocupado. Tente novamente em alguns minutos.");
+        }
         return job;
     }
 
@@ -103,8 +119,10 @@ public class DownloadService {
     public void cleanup() {
         Instant limit = Instant.now().minus(props.fileTtl());
         jobs.values().removeIf(job -> {
-            boolean finished = job.getStatus() == JobStatus.DONE || job.getStatus() == JobStatus.ERROR;
-            if (finished && job.getCreatedAt().isBefore(limit)) {
+            // O TTL conta a partir do fim do job, nao da criacao: um download longo
+            // nao pode ter o arquivo apagado logo depois de ficar pronto.
+            Instant finishedAt = job.getFinishedAt();
+            if (job.isFinished() && finishedAt != null && finishedAt.isBefore(limit)) {
                 deleteQuietly(jobDir(job));
                 return true;
             }
@@ -114,6 +132,26 @@ public class DownloadService {
 
     private Path jobDir(DownloadJob job) {
         return props.downloadDir().resolve(job.getId());
+    }
+
+    /**
+     * Os jobs ficam so em memoria; pastas de jobs de uma execucao anterior nunca seriam
+     * limpas. Apaga apenas subpastas com nome de UUID (as criadas por este servico).
+     */
+    private void deleteOrphanJobDirs() throws IOException {
+        try (Stream<Path> children = Files.list(props.downloadDir())) {
+            children.filter(Files::isDirectory)
+                    .filter(p -> isUuid(p.getFileName().toString()))
+                    .forEach(DownloadService::deleteQuietly);
+        }
+    }
+
+    private static boolean isUuid(String name) {
+        try {
+            return UUID.fromString(name).toString().equals(name);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     private static void deleteQuietly(Path dir) {

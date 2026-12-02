@@ -21,8 +21,12 @@ RUN if [ "$YTDLP_VERSION" = "latest" ]; then \
     else \
         URL=https://github.com/yt-dlp/yt-dlp/releases/download/${YTDLP_VERSION}/yt-dlp; \
     fi \
-    && curl -fsSL -o /usr/local/bin/yt-dlp "$URL" \
-    && chmod a+rx /usr/local/bin/yt-dlp
+    && mkdir -p /opt/yt-dlp \
+    && curl -fsSL -o /opt/yt-dlp/yt-dlp "$URL" \
+    && chmod a+rx /opt/yt-dlp/yt-dlp
+# Pasta propria (e nao /usr/local/bin): o "yt-dlp -U" grava yt-dlp.new ao lado do
+# binario e renomeia, entao o usuario precisa poder escrever no diretorio.
+ENV PATH="/opt/yt-dlp:${PATH}"
 
 # Deno: runtime JavaScript que o yt-dlp usa para resolver os desafios do YouTube
 ARG TARGETARCH
@@ -36,10 +40,10 @@ RUN case "${TARGETARCH:-amd64}" in \
     && rm /tmp/deno.zip \
     && chmod a+rx /usr/local/bin/deno
 
-# Usuario sem privilegios. Ele e dono do yt-dlp para conseguir se atualizar (yt-dlp -U).
+# Usuario sem privilegios. Ele e dono da pasta do yt-dlp para conseguir se atualizar (yt-dlp -U).
 RUN useradd --system --create-home --uid 10001 app \
     && mkdir -p /data/downloads \
-    && chown -R app:app /data /usr/local/bin/yt-dlp
+    && chown -R app:app /data /opt/yt-dlp
 
 WORKDIR /app
 COPY --from=build /app/target/app.jar app.jar

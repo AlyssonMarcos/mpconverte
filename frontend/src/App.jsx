@@ -29,30 +29,42 @@ function formatDuration(seconds) {
 
 export default function App() {
   const [url, setUrl] = useState('')
+  // Link do video mostrado no card: o campo de texto pode ter sido editado depois da busca.
+  const [videoUrl, setVideoUrl] = useState('')
   const [info, setInfo] = useState(null)
   const [format, setFormat] = useState('MP4')
   const [quality, setQuality] = useState(720)
   const [job, setJob] = useState(null)
+  const [starting, setStarting] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const pollRef = useRef(null)
+  // timer: proximo polling agendado | run: incrementa para descartar respostas de pollings antigos
+  const pollRef = useRef({ timer: null, run: 0 })
 
-  useEffect(() => () => clearInterval(pollRef.current), [])
+  const stopPolling = () => {
+    clearTimeout(pollRef.current.timer)
+    pollRef.current.run += 1
+  }
+
+  useEffect(() => stopPolling, [])
 
   const reset = () => {
-    clearInterval(pollRef.current)
+    stopPolling()
     setInfo(null)
+    setVideoUrl('')
     setJob(null)
     setError('')
   }
 
   async function handleSearch(e) {
     e.preventDefault()
-    if (!url.trim()) return
+    const searched = url.trim()
+    if (!searched) return
     reset()
     setLoading(true)
     try {
-      setInfo(await getVideoInfo(url.trim()))
+      setInfo(await getVideoInfo(searched))
+      setVideoUrl(searched)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -60,34 +72,47 @@ export default function App() {
     }
   }
 
-  async function handleDownload() {
-    setError('')
-    try {
-      const created = await startDownload(url.trim(), format, quality)
-      setJob(created)
-      clearInterval(pollRef.current)
-      pollRef.current = setInterval(async () => {
-        try {
-          const current = await getDownload(created.id)
-          setJob(current)
-          if (current.status === 'DONE') {
-            clearInterval(pollRef.current)
-            window.location.href = fileUrl(current.id)
-          } else if (current.status === 'ERROR') {
-            clearInterval(pollRef.current)
-            setError(current.error || 'Falha no download')
-          }
-        } catch (err) {
-          clearInterval(pollRef.current)
-          setError(err.message)
+  // Encadeia setTimeout (e nao setInterval) para nunca haver duas consultas ao mesmo tempo:
+  // com setInterval, respostas lentas se sobrepunham e o arquivo podia ser baixado duas vezes.
+  function pollJob(id) {
+    const run = pollRef.current.run
+    const tick = async () => {
+      try {
+        const current = await getDownload(id)
+        if (run !== pollRef.current.run) return
+        setJob(current)
+        if (current.status === 'DONE') {
+          window.location.href = fileUrl(current.id)
+        } else if (current.status === 'ERROR') {
+          setError(current.error || 'Falha no download')
+        } else {
+          pollRef.current.timer = setTimeout(tick, 1000)
         }
-      }, 1000)
+      } catch (err) {
+        if (run !== pollRef.current.run) return
+        setError(err.message)
+      }
+    }
+    pollRef.current.timer = setTimeout(tick, 1000)
+  }
+
+  async function handleDownload() {
+    if (starting) return
+    stopPolling()
+    setError('')
+    setStarting(true)
+    try {
+      const created = await startDownload(videoUrl, format, quality)
+      setJob(created)
+      pollJob(created.id)
     } catch (err) {
       setError(err.message)
+    } finally {
+      setStarting(false)
     }
   }
 
-  const busy = job && !['DONE', 'ERROR'].includes(job.status)
+  const busy = starting || (job && !['DONE', 'ERROR'].includes(job.status))
 
   return (
     <main className="container">
@@ -152,7 +177,7 @@ export default function App() {
             </div>
 
             <button className="primary" onClick={handleDownload} disabled={busy}>
-              {busy ? STATUS_LABEL[job.status] : 'Baixar'}
+              {starting ? 'Iniciando…' : busy ? STATUS_LABEL[job.status] : 'Baixar'}
             </button>
 
             {job && (
