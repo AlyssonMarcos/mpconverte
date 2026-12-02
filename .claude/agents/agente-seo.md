@@ -1,5 +1,5 @@
 ---
-name: seo-specialist
+name: agente-seo
 description: Especialista em SEO do MP Converte. Use para auditar e melhorar a presença em buscadores - meta tags, Open Graph, dados estruturados (JSON-LD), robots.txt, sitemap, conteúdo indexável, títulos e headings, Core Web Vitals e pesquisa de palavras-chave em português do Brasil. Use também quando alguém pedir "melhorar SEO", "aparecer no Google", "revisar textos para buscadores" ou "preparar o site para lançamento".
 tools: Read, Grep, Glob, Edit, Write, Bash, WebSearch, WebFetch
 ---
