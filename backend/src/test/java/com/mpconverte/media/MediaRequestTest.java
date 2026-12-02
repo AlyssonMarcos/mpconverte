@@ -17,14 +17,15 @@ class MediaRequestTest {
     }
 
     @Test
-    void mp4AceitaQualidadePermitidaOuNula() {
-        assertThat(new MediaRequest(URL, MediaFormat.MP4, 720).maxHeight()).isEqualTo(720);
+    void mp4AceitaQualquerAlturaDaFaixaOuNula() {
+        assertThat(new MediaRequest(URL, MediaFormat.MP4, 144).maxHeight()).isEqualTo(144);
+        assertThat(new MediaRequest(URL, MediaFormat.MP4, 1920).maxHeight()).isEqualTo(1920);
         assertThat(new MediaRequest(URL, MediaFormat.MP4, null).maxHeight()).isNull();
     }
 
     @Test
-    void mp4RecusaQualidadeForaDaLista() {
-        assertThatThrownBy(() -> new MediaRequest(URL, MediaFormat.MP4, 999))
-                .isInstanceOf(ApiException.class);
+    void mp4RecusaAlturaForaDaFaixa() {
+        assertThatThrownBy(() -> new MediaRequest(URL, MediaFormat.MP4, 100)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> new MediaRequest(URL, MediaFormat.MP4, 9999)).isInstanceOf(ApiException.class);
     }
 }

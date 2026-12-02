@@ -66,7 +66,8 @@ final class YtDlpOutput {
                 valueOrNull(fields.get(1)),
                 valueOrNull(fields.get(2)),
                 valueOrNull(fields.get(3)),
-                parseSeconds(fields.get(4)));
+                parseSeconds(fields.get(4)),
+                VideoQualities.fromJson(fields.get(5)));
     }
 
     private static String valueOrNull(String value) {

@@ -125,11 +125,16 @@ try {
         }
         if ($script:lookup.status -ne 'DONE') { throw "status $($script:lookup.status): $($script:lookup.error)" }
         if (-not $script:lookup.info.title) { throw 'sem titulo' }
-        "'$($script:lookup.info.title)' ($($script:lookup.info.durationSeconds)s), progresso: $($steps -join '% > ')%"
+        $qualities = @($script:lookup.info.qualities | ForEach-Object { "$($_.resolution)p" }) -join ' '
+        if (-not $qualities) { throw 'nenhuma qualidade listada' }
+        "'$($script:lookup.info.title)', qualidades: $qualities, progresso: $($steps -join '% > ')%"
     } | Out-Null
 
     Test-Step 'download MP3 (ffmpeg)' { Test-Download 'MP3' $null 'mp3' } | Out-Null
-    Test-Step 'download MP4 360p' { Test-Download 'MP4' 360 'mp4' } | Out-Null
+    Test-Step 'download MP4 (qualidade da lista)' {
+        $quality = @($script:lookup.info.qualities)[0]
+        "$($quality.resolution)p: " + (Test-Download 'MP4' $quality.maxHeight 'mp4')
+    } | Out-Null
 } catch {
     Write-Host "  Interrompido: $($_.Exception.Message)" -ForegroundColor Red
 } finally {

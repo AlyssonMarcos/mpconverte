@@ -2,6 +2,8 @@ package com.mpconverte.lookup;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import com.mpconverte.ytdlp.VideoInfo;
@@ -20,7 +22,7 @@ class VideoLookupTest {
 
     @Test
     void aoTerminarFica100ENaoMudaMais() {
-        VideoInfo info = new VideoInfo("abc", "Título", null, null, 10L);
+        VideoInfo info = new VideoInfo("abc", "Título", null, null, 10L, List.of());
         lookup.complete(info);
         lookup.reportProgress(20);
 

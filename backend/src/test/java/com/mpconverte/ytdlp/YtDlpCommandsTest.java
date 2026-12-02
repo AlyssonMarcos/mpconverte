@@ -44,6 +44,7 @@ class YtDlpCommandsTest {
 
         assertThat(args).contains("--no-quiet");
         assertThat(args).containsSequence("--print", YtDlpOutput.INFO_PREFIX + "%(title)s");
+        assertThat(args).anyMatch(arg -> arg.startsWith(YtDlpOutput.INFO_PREFIX + "%(formats.:."));
     }
 
     @Test
@@ -56,14 +57,18 @@ class YtDlpCommandsTest {
     }
 
     @Test
-    void mp4LimitaAAlturaEmTodasAsAlternativas() {
-        ProcessCommand command = commands.download(new MediaRequest(URL, MediaFormat.MP4, 720), Path.of("out"));
+    void mp4PedeAAlturaExataAntesDeAceitarMenor() {
+        ProcessCommand command = commands.download(new MediaRequest(URL, MediaFormat.MP4, 1440), Path.of("out"));
+        String selector = YtDlpCommands.videoFormatSelector(1440);
 
-        assertThat(command.args()).containsSequence("-f", YtDlpCommands.videoFormatSelector(720));
+        assertThat(command.args()).containsSequence("-f", selector);
         assertThat(command.args()).containsSequence("--merge-output-format", "mp4");
-        assertThat(YtDlpCommands.videoFormatSelector(720))
-                .isEqualTo("bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]"
-                        + "/bv*[height<=720]+ba/b[height<=720]/b");
+        String[] alternatives = selector.split("/");
+        assertThat(alternatives[0]).isEqualTo("bv*[height=1440][vcodec^=avc1]+ba[ext=m4a]");
+        assertThat(alternatives[2]).isEqualTo("bv*[height=1440]+ba");
+        // Nenhuma alternativa "até 1440" pode vir antes das de altura exata (senão 1440 vira 1080 em H.264).
+        assertThat(selector.indexOf("[height<=1440]")).isGreaterThan(selector.lastIndexOf("[height=1440]"));
+        assertThat(alternatives[alternatives.length - 1]).isEqualTo("b");
     }
 
     @Test

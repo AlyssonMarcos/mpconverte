@@ -19,7 +19,15 @@ import com.mpconverte.process.ProcessCommand;
 @Component
 public class YtDlpCommands {
 
-    static final List<String> INFO_FIELDS = List.of("id", "title", "uploader", "thumbnail", "duration");
+    /** Campos impressos pela busca, um por linha, nesta ordem (lidos por {@link YtDlpOutput#parseInfo}). */
+    static final List<String> INFO_FIELDS = List.of(
+            "%(id)s",
+            "%(title)s",
+            "%(uploader)s",
+            "%(thumbnail)s",
+            "%(duration)s",
+            // Lista de formatos em JSON, só com o necessário para montar as qualidades.
+            "%(formats.:.{width,height,vcodec,acodec,ext,filesize,filesize_approx})j");
     private static final Duration INFO_TIMEOUT = Duration.ofSeconds(60);
     /** --no-playlist só vale para vídeo dentro de playlist; link de playlist/canal puro baixaria tudo. */
     private static final List<String> SINGLE_VIDEO = List.of("--no-playlist", "--playlist-items", "1");
@@ -39,8 +47,7 @@ public class YtDlpCommands {
         // --print liga o modo silencioso; --no-quiet traz de volta as linhas de etapa
         // ("Downloading webpage"...), usadas para calcular o progresso da busca.
         args.addAll(List.of("--skip-download", "--no-warnings", "--no-quiet"));
-        INFO_FIELDS.forEach(field ->
-                args.addAll(List.of("--print", YtDlpOutput.INFO_PREFIX + "%(" + field + ")s")));
+        INFO_FIELDS.forEach(field -> args.addAll(List.of("--print", YtDlpOutput.INFO_PREFIX + field)));
         args.addAll(List.of("--", url));
         return new ProcessCommand(args, null, INFO_TIMEOUT);
     }
@@ -67,16 +74,25 @@ public class YtDlpCommands {
     }
 
     /**
-     * Prefere vídeo mp4 + áudio m4a (junção sem recodificar). Se não houver, aceita
-     * qualquer combinação dentro da altura e, por último, o melhor arquivo único.
+     * Primeiro a altura exata escolhida na lista, preferindo H.264 + áudio m4a (toca em
+     * qualquer aparelho e junta sem recodificar). O YouTube só tem H.264 até 1080p; acima
+     * disso usa outro vídeo mp4 (AV1) e depois qualquer codec. Se a altura exata sumir,
+     * cai para a melhor opção abaixo dela e, por último, o melhor arquivo.
      */
     static String videoFormatSelector(Integer maxHeight) {
-        String h = maxHeight == null ? "" : "[height<=" + maxHeight + "]";
+        if (maxHeight == null) {
+            return String.join("/", "bv*[ext=mp4]+ba[ext=m4a]", "b[ext=mp4]", "bv*+ba", "b");
+        }
+        String exact = "[height=" + maxHeight + "]";
+        String atMost = "[height<=" + maxHeight + "]";
         return String.join("/",
-                "bv*" + h + "[ext=mp4]+ba[ext=m4a]",
-                "b" + h + "[ext=mp4]",
-                "bv*" + h + "+ba",
-                "b" + h,
+                "bv*" + exact + "[vcodec^=avc1]+ba[ext=m4a]",
+                "bv*" + exact + "[ext=mp4]+ba[ext=m4a]",
+                "bv*" + exact + "+ba",
+                "bv*" + atMost + "[ext=mp4]+ba[ext=m4a]",
+                "b" + atMost + "[ext=mp4]",
+                "bv*" + atMost + "+ba",
+                "b" + atMost,
                 "b");
     }
 }

@@ -16,9 +16,12 @@ Navegador ──► nginx (frontend :80) ──/api──► Spring Boot (:8080)
 
 1. `POST /api/videos/lookups` `{ "url": "..." }` → inicia a busca do vídeo.
 2. `GET /api/videos/lookups/{id}` → status (`RUNNING`, `DONE`, `ERROR`), progresso em % e, quando
-   pronto, título, canal, miniatura e duração. O progresso vem das etapas do yt-dlp
-   (página, player, desafio do YouTube, formatos).
-3. `POST /api/downloads` `{ "url": "...", "format": "MP4" | "MP3", "quality": 720 }` → cria o job.
+   pronto, título, canal, miniatura, duração e as qualidades disponíveis
+   (`resolution`, `maxHeight` e tamanho aproximado `approxBytes`). O progresso vem das etapas
+   do yt-dlp (página, player, desafio do YouTube, formatos).
+3. `POST /api/downloads` `{ "url": "...", "format": "MP4" | "MP3", "quality": 720 }` → cria o job. `quality` é o
+   `maxHeight` de uma das qualidades listadas; o MP4 prefere H.264 (toca em qualquer aparelho) e usa
+   AV1/VP9 só onde não há H.264 (acima de 1080p).
 4. `GET /api/downloads/{id}` → status (`QUEUED`, `DOWNLOADING`, `PROCESSING`, `DONE`, `ERROR`) e progresso.
 5. `GET /api/downloads/{id}/file` → entrega o arquivo. Ele é apagado após `FILE_TTL` (padrão 30 min).
 

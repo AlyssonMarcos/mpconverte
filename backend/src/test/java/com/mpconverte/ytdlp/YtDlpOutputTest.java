@@ -26,19 +26,23 @@ class YtDlpOutputTest {
     void lerInfoUsaSoAsLinhasComPrefixo() {
         String p = YtDlpOutput.INFO_PREFIX;
         VideoInfo info = YtDlpOutput.parseInfo(List.of(
-                p + "abc123", p + "Título", p + "Canal", p + "https://img/thumb.jpg", p + "19.6"));
+                p + "abc123", p + "Título", p + "Canal", p + "https://img/thumb.jpg", p + "19.6",
+                p + "[{\"width\": 320, \"height\": 240, \"vcodec\": \"avc1\", \"acodec\": \"none\","
+                        + " \"ext\": \"mp4\", \"filesize\": 1000}]"));
 
-        assertThat(info).isEqualTo(new VideoInfo("abc123", "Título", "Canal", "https://img/thumb.jpg", 20L));
+        assertThat(info).isEqualTo(new VideoInfo("abc123", "Título", "Canal", "https://img/thumb.jpg", 20L,
+                List.of(new VideoQuality(240, 240, 1000L))));
     }
 
     @Test
     void camposAusentesViramNulos() {
         String p = YtDlpOutput.INFO_PREFIX;
-        VideoInfo info = YtDlpOutput.parseInfo(List.of(p + "abc123", p + "Título", p + "NA", p, p + "NA"));
+        VideoInfo info = YtDlpOutput.parseInfo(List.of(p + "abc123", p + "Título", p + "NA", p, p + "NA", p + "NA"));
 
         assertThat(info.uploader()).isNull();
         assertThat(info.thumbnail()).isNull();
         assertThat(info.durationSeconds()).isNull();
+        assertThat(info.qualities()).isEmpty();
     }
 
     @Test

@@ -1,60 +1,41 @@
 import { useState } from 'react'
-import { fileUrl } from '../api'
-import { DEFAULT_QUALITY } from '../constants'
-import { describeJob, formatDuration } from '../lib/format'
+import { formatDuration } from '../lib/format'
+import { DownloadOptions } from './DownloadOptions'
 import { FormatPicker } from './FormatPicker'
-import { LevelMeter } from './LevelMeter'
 
 export function VideoPanel({ info, download, onDownload }) {
   const [format, setFormat] = useState('MP4')
-  const [quality, setQuality] = useState(DEFAULT_QUALITY)
-  const { job, starting, inProgress } = download
+  const [activeKey, setActiveKey] = useState(null)
   const duration = formatDuration(info.durationSeconds)
+
+  function handleDownload(key, request) {
+    setActiveKey(key)
+    onDownload(request)
+  }
 
   return (
     <section className="panel" aria-labelledby="video-title">
-      {info.thumbnail && <img className="panel__thumb" src={info.thumbnail} alt="" />}
-
-      <div className="panel__body">
-        <h2 id="video-title" className="panel__title">
-          {info.title}
-        </h2>
-        <div className="panel__meta">
-          {info.uploader && <span>{info.uploader}</span>}
-          {duration && <span className="panel__duration">{duration}</span>}
-        </div>
-
-        <FormatPicker
-          format={format}
-          quality={quality}
-          onFormatChange={setFormat}
-          onQualityChange={setQuality}
-          disabled={inProgress}
-        />
-
-        <button
-          className="button button--primary panel__action"
-          onClick={() => onDownload({ format, quality: format === 'MP4' ? quality : null })}
-          disabled={inProgress}
-        >
-          {starting ? 'Preparando…' : `Baixar ${format}`}
-        </button>
-
-        {job && job.status !== 'ERROR' && (
-          <div className="panel__progress" aria-live="polite">
-            <LevelMeter progress={job.progress} active={job.status === 'PROCESSING'} label="Andamento do download" />
-            <p className="panel__status">
-              {describeJob(job)}
-              {job.status === 'DONE' && (
-                <>
-                  {'. '}
-                  <a href={fileUrl(job.id)}>Baixar o arquivo de novo</a>
-                </>
-              )}
-            </p>
+      <div className="panel__header">
+        {info.thumbnail && <img className="panel__thumb" src={info.thumbnail} alt="" />}
+        <div className="panel__heading">
+          <h2 id="video-title" className="panel__title">
+            {info.title}
+          </h2>
+          <div className="panel__meta">
+            {info.uploader && <span>{info.uploader}</span>}
+            {duration && <span className="panel__duration">{duration}</span>}
           </div>
-        )}
+          <FormatPicker format={format} onChange={setFormat} disabled={download.inProgress} />
+        </div>
       </div>
+
+      <DownloadOptions
+        format={format}
+        qualities={info.qualities ?? []}
+        download={download}
+        activeKey={activeKey}
+        onDownload={handleDownload}
+      />
     </section>
   )
 }

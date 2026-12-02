@@ -11,6 +11,24 @@ export function formatDuration(totalSeconds) {
     : `${minutes}:${twoDigits(seconds)}`
 }
 
+/** 1080 -> "1080p", 2160 -> "2160p (4K)" */
+export function formatResolution(resolution) {
+  const nickname = { 2160: '4K', 4320: '8K' }[resolution]
+  return nickname ? `${resolution}p (${nickname})` : `${resolution}p`
+}
+
+/** Tamanho aproximado: 734003 -> "~717 KB", 52428800 -> "~50 MB", 2147483648 -> "~2,0 GB" */
+export function formatApproxSize(bytes) {
+  if (bytes == null) return null
+  const units = [
+    [1024 ** 3, 'GB', 1],
+    [1024 ** 2, 'MB', 0],
+    [1024, 'KB', 0],
+  ]
+  const [size, unit, decimals] = units.find(([size]) => bytes >= size) ?? [1, 'B', 0]
+  return `~${(bytes / size).toLocaleString('pt-BR', { maximumFractionDigits: decimals, minimumFractionDigits: decimals })} ${unit}`
+}
+
 /** Texto do andamento, com o mesmo vocabulário do botão ("Baixar" -> "Baixando"). */
 export function describeJob(job) {
   switch (job.status) {
