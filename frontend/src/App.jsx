@@ -1,10 +1,10 @@
-import { InfoSections } from './components/InfoSections'
 import { SearchForm } from './components/SearchForm'
 import { VideoPanel } from './components/VideoPanel'
 import { useDownloadJob } from './hooks/useDownloadJob'
 import { useVideoSearch } from './hooks/useVideoSearch'
 
-export default function App() {
+/** A ferramenta (busca, qualidades e download). O conteúdo da página vem do HTML estático. */
+export default function App({ initialFormat }) {
   const { video, searching, progress, error: searchError, search } = useVideoSearch()
   const download = useDownloadJob()
   const error = searchError || download.error
@@ -20,12 +20,7 @@ export default function App() {
   }
 
   return (
-    <main className="page">
-      <header className="masthead">
-        <h1 className="masthead__brand">MP Converte</h1>
-        <p className="masthead__lede">Cole um link do YouTube e baixe o vídeo em MP4 ou só o áudio em MP3.</p>
-      </header>
-
+    <>
       <SearchForm
         onSearch={handleSearch}
         searching={searching}
@@ -40,14 +35,14 @@ export default function App() {
       )}
 
       {video && (
-        <VideoPanel key={video.url} info={video.info} download={download} onDownload={handleDownload} />
+        <VideoPanel
+          key={video.url}
+          info={video.info}
+          initialFormat={initialFormat}
+          download={download}
+          onDownload={handleDownload}
+        />
       )}
-
-      <InfoSections />
-
-      <footer className="footnote">
-        O MP Converte não tem ligação com o YouTube nem com o Google.
-      </footer>
-    </main>
+    </>
   )
 }

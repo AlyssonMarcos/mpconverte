@@ -1,0 +1,223 @@
+// Gera o HTML estático de cada página a partir de src/content.js: <head> (metas, Open Graph,
+// JSON-LD) e o conteúdo visível. O React monta só a ferramenta, dentro de #root; o resto da
+// página já chega pronto no HTML, para buscadores e prévias de link que não rodam JavaScript.
+import { FOOTNOTE, PAGES, RESPONSIBLE_USE } from '../src/content.js'
+import { SITE } from './site.js'
+
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
+const esc = (text) => String(text).replace(/[&<>"]/g, (char) => ESCAPES[char])
+
+const slug = (text) =>
+  text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+
+export const pageUrl = (page) => SITE.url + page.path
+
+// ---------- <head> ----------
+
+function jsonLd(page) {
+  const data = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebApplication',
+        '@id': `${SITE.url}/#app`,
+        name: SITE.name,
+        url: `${SITE.url}/`,
+        description: PAGES[0].description,
+        applicationCategory: 'MultimediaApplication',
+        operatingSystem: 'Web',
+        browserRequirements: 'Requer JavaScript',
+        inLanguage: SITE.language,
+      },
+      {
+        '@type': 'FAQPage',
+        url: pageUrl(page),
+        inLanguage: SITE.language,
+        mainEntity: page.faq.map((item) => ({
+          '@type': 'Question',
+          name: item.question,
+          acceptedAnswer: { '@type': 'Answer', text: item.answer },
+        })),
+      },
+    ],
+  }
+  // "<" escapado: nenhum texto consegue fechar a tag <script> antes da hora.
+  return JSON.stringify(data, null, 2).replace(/</g, '\\u003c')
+}
+
+export function renderHead(page) {
+  const url = esc(pageUrl(page))
+  const title = esc(page.title)
+  const description = esc(page.description)
+  return `<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#16181d" />
+    <title>${title}</title>
+    <meta name="description" content="${description}" />
+    <link rel="canonical" href="${url}" />
+    <meta name="robots" content="index, follow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="${esc(SITE.name)}" />
+    <meta property="og:locale" content="${SITE.locale}" />
+    <meta property="og:url" content="${url}" />
+    <meta property="og:title" content="${title}" />
+    <meta property="og:description" content="${description}" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="${title}" />
+    <meta name="twitter:description" content="${description}" />
+    <script type="application/ld+json">
+${jsonLd(page)}
+    </script>`
+}
+
+// ---------- Conteúdo visível ----------
+
+function renderSteps(steps) {
+  const items = steps
+    .map(
+      (step, index) => `
+          <li class="steps__item">
+            <span class="steps__number" aria-hidden="true">${index + 1}</span>
+            <h3 class="steps__title">${esc(step.title)}</h3>
+            <p class="steps__text">${esc(step.text)}</p>
+          </li>`,
+    )
+    .join('')
+  return `<ol class="steps">${items}
+        </ol>`
+}
+
+function renderTable(rows) {
+  const body = rows
+    .map(
+      (row) => `
+              <tr>
+                <th scope="row">${esc(row.format)}</th>
+                <td data-label="Codificação">${esc(row.codec)}</td>
+                <td data-label="Quando usar">${esc(row.use)}</td>
+              </tr>`,
+    )
+    .join('')
+  return `<div class="formats">
+          <table class="formats__table">
+            <thead>
+              <tr>
+                <th scope="col">Opção</th>
+                <th scope="col">Codificação</th>
+                <th scope="col">Quando usar</th>
+              </tr>
+            </thead>
+            <tbody>${body}
+            </tbody>
+          </table>
+        </div>`
+}
+
+function renderBlock(block) {
+  if (typeof block === 'string') return `<p class="section__text">${esc(block)}</p>`
+  if (block.steps) return renderSteps(block.steps)
+  if (block.table) return renderTable(block.table)
+  if (block.list) {
+    const items = block.list.map((item) => `\n          <li>${esc(item)}</li>`).join('')
+    return `<ul class="section__list">${items}\n        </ul>`
+  }
+  throw new Error(`Bloco de conteúdo desconhecido: ${JSON.stringify(block)}`)
+}
+
+function renderSection({ title, content }) {
+  const id = `${slug(title)}-title`
+  return `
+      <section class="section" aria-labelledby="${id}">
+        <h2 id="${id}" class="section__title">${esc(title)}</h2>
+        ${content.map(renderBlock).join('\n        ')}
+      </section>`
+}
+
+function renderFaq(faq) {
+  const items = faq
+    .map(
+      (item) => `
+          <details class="faq__item">
+            <summary class="faq__question">${esc(item.question)}</summary>
+            <p class="faq__answer">${esc(item.answer)}</p>
+          </details>`,
+    )
+    .join('')
+  return `
+      <section class="section" aria-labelledby="faq-title">
+        <h2 id="faq-title" class="section__title">Perguntas frequentes</h2>
+        <div class="faq">${items}
+        </div>
+      </section>`
+}
+
+function renderRelated(page) {
+  const items = PAGES.filter((other) => other !== page)
+    .map(
+      (other) => `
+          <li class="related__item">
+            <a class="related__link" href="${esc(other.path)}">${esc(other.card.label)}</a>
+            <p class="related__text">${esc(other.card.text)}</p>
+          </li>`,
+    )
+    .join('')
+  return `
+      <nav class="section" aria-labelledby="related-title">
+        <h2 id="related-title" class="section__title">Outras formas de usar</h2>
+        <ul class="related">${items}
+        </ul>
+      </nav>`
+}
+
+function renderResponsibleUse() {
+  return `
+      <section class="section section--note" aria-labelledby="use-title">
+        <h2 id="use-title" class="section__title">Uso responsável</h2>
+        <p class="section__text">${esc(RESPONSIBLE_USE)}</p>
+      </section>`
+}
+
+/**
+ * Mesma marcação do SearchForm: o campo já aparece antes do JavaScript e, quando o React
+ * assume o #root, nada muda de lugar na tela (sem salto de layout).
+ */
+function renderToolPlaceholder(page) {
+  return `<div id="root" class="tool" data-format="${esc(page.format)}">
+      <form class="search">
+        <label class="search__label" for="video-url">Link do vídeo</label>
+        <div class="search__slot">
+          <input id="video-url" class="search__input" type="url" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…" required />
+          <button class="button button--primary" type="submit">Buscar vídeo</button>
+        </div>
+      </form>
+      <noscript><p class="alert">Para buscar e baixar vídeos, ative o JavaScript no navegador.</p></noscript>
+    </div>`
+}
+
+export function renderBody(page) {
+  const home = page.isBrandHeading
+    ? ''
+    : `<a class="masthead__home" href="/">${esc(SITE.name)}</a>\n        `
+  const headingClass = page.isBrandHeading ? 'masthead__brand' : 'masthead__brand masthead__brand--page'
+  return `<main class="page">
+      <header class="masthead">
+        ${home}<h1 class="${headingClass}">${esc(page.heading)}</h1>
+        <p class="masthead__lede">${esc(page.lede)}</p>
+      </header>
+
+      ${renderToolPlaceholder(page)}
+
+      <div class="info">${page.sections.map(renderSection).join('')}
+${renderFaq(page.faq)}
+${renderRelated(page)}
+${renderResponsibleUse()}
+      </div>
+
+      <footer class="footnote">${esc(FOOTNOTE)}</footer>
+    </main>`
+}

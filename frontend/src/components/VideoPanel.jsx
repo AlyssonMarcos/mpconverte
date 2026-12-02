@@ -3,8 +3,8 @@ import { formatDuration } from '../lib/format'
 import { DownloadOptions } from './DownloadOptions'
 import { FormatPicker } from './FormatPicker'
 
-export function VideoPanel({ info, download, onDownload }) {
-  const [format, setFormat] = useState('MP4')
+export function VideoPanel({ info, initialFormat = 'MP4', download, onDownload }) {
+  const [format, setFormat] = useState(initialFormat)
   const [activeKey, setActiveKey] = useState(null)
   const duration = formatDuration(info.durationSeconds)
 

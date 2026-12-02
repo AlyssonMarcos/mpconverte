@@ -124,8 +124,22 @@ try {
 
     Test-Step 'site (nginx)' {
         $page = Invoke-WebRequest -Uri "$base/" -UseBasicParsing -TimeoutSec 10
-        if ($page.Content -notmatch '<title>MP Converte</title>') { throw 'index.html inesperado' }
+        if ($page.Content -notmatch '<title>MP Converte') { throw 'index.html inesperado' }
         "HTTP $($page.StatusCode)"
+    } | Out-Null
+
+    Test-Step 'paginas de SEO, robots e sitemap' {
+        $sitemap = Invoke-WebRequest -Uri "$base/sitemap.xml" -UseBasicParsing -TimeoutSec 10
+        if ($sitemap.Headers['Content-Type'] -notmatch 'xml') { throw "sitemap com tipo $($sitemap.Headers['Content-Type'])" }
+        # Cada pagina do sitemap precisa responder com o proprio HTML (metas e JSON-LD no HTML estatico).
+        $paths = ([xml]$sitemap.Content).urlset.url | ForEach-Object { ([uri]$_.loc).AbsolutePath }
+        foreach ($path in $paths) {
+            $html = (Invoke-WebRequest -Uri "$base$path" -UseBasicParsing -TimeoutSec 10).Content
+            if ($html -notmatch 'rel="canonical"' -or $html -notmatch 'application/ld\+json') { throw "$path sem canonical ou JSON-LD" }
+        }
+        $robots = Invoke-WebRequest -Uri "$base/robots.txt" -UseBasicParsing -TimeoutSec 10
+        if ($robots.Content -notmatch 'Disallow: /api/') { throw 'robots.txt sem bloqueio de /api/' }
+        "$($paths.Count) paginas no sitemap, todas com canonical e JSON-LD"
     } | Out-Null
 
     Test-Step 'yt-dlp no container' {

@@ -79,6 +79,29 @@ a {
   letter-spacing: -0.035em;
 }
 
+/* Páginas internas: a marca vira link para a home e o h1 é o assunto da página. */
+.masthead__home {
+  display: inline-block;
+  margin-bottom: 1.25rem;
+  font-size: 1.25rem;
+  font-weight: 820;
+  font-stretch: 125%;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  box-shadow: inset 0 -2px 0 var(--accent-fill);
+}
+
+.masthead__home:hover {
+  color: #fff;
+}
+
+.masthead__brand--page {
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
 .masthead__lede {
   margin: 1rem 0 0;
   max-width: 34rem;
@@ -111,6 +134,13 @@ a {
 .button:disabled {
   cursor: not-allowed;
   opacity: 0.5;
+}
+
+/* ---------- Ferramenta (montada pelo React dentro de #root) ---------- */
+.tool {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
 }
 
 /* ---------- Busca ---------- */
@@ -406,6 +436,64 @@ a {
   text-wrap: pretty;
 }
 
+/* Espaço entre parágrafos, listas, tabelas e passos dentro da mesma seção. */
+.section__text + *,
+.section__list + *,
+.formats + *,
+.steps + * {
+  margin-top: 0.9rem;
+}
+
+.section__list {
+  margin-bottom: 0;
+  max-width: 40rem;
+  padding-left: 1.25rem;
+  color: var(--text-muted);
+}
+
+.section__list li + li {
+  margin-top: 0.4rem;
+}
+
+.section__list li::marker {
+  color: var(--accent-fill);
+}
+
+/* Outras formas de usar: links entre as páginas */
+.related {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.25rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.related__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding-top: 0.9rem;
+  border-top: 2px solid var(--border);
+}
+
+.related__link {
+  align-self: flex-start;
+  font-weight: 700;
+  font-size: 1.0625rem;
+}
+
+.related__link:hover {
+  color: #fff;
+}
+
+.related__text {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  text-wrap: pretty;
+}
+
 /* Como funciona: passos numerados (é uma sequência de verdade) */
 .steps {
   display: grid;
@@ -573,7 +661,8 @@ a {
   .panel__header {
     grid-template-columns: 1fr;
   }
-  .steps {
+  .steps,
+  .related {
     grid-template-columns: 1fr;
   }
   /* Tabela vira blocos empilhados: 3 colunas não cabem no celular. */
