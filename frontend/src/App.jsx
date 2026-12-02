@@ -46,11 +46,7 @@ export default function App() {
       <InfoSections />
 
       <footer className="footnote">
-        MP Converte usa o{' '}
-        <a href="https://github.com/yt-dlp/yt-dlp" target="_blank" rel="noreferrer">
-          yt-dlp
-        </a>
-        , software livre de código aberto. Não temos ligação com o YouTube nem com o Google.
+        O MP Converte não tem ligação com o YouTube nem com o Google.
       </footer>
     </main>
   )
