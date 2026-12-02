@@ -1,6 +1,7 @@
 package com.mpconverte.ytdlp;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.regex.Matcher;
@@ -42,6 +43,20 @@ final class YtDlpOutput {
     static OptionalDouble parsePercent(String line) {
         Matcher matcher = PERCENT.matcher(line);
         return matcher.find() ? OptionalDouble.of(Double.parseDouble(matcher.group(1))) : OptionalDouble.empty();
+    }
+
+    /**
+     * Mensagem para o usuário quando esta linha indica que um limite barrou o download
+     * (o yt-dlp não trata isso como erro: sai com código 0 e sem arquivo).
+     */
+    static Optional<String> rejectionMessage(String line) {
+        if (line.contains("does not pass filter")) {
+            return Optional.of("Este vídeo passa do limite de duração ou é uma transmissão ao vivo");
+        }
+        if (line.contains("larger than max-filesize")) {
+            return Optional.of("O arquivo nesta qualidade passa do limite de tamanho. Escolha uma qualidade menor");
+        }
+        return Optional.empty();
     }
 
     static boolean isInfoField(String line) {

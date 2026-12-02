@@ -118,13 +118,24 @@ npm run dev                     # http://localhost:5173
 | `MAX_CONCURRENT_DOWNLOADS` | `3`    | Downloads simultâneos                       |
 | `DOWNLOAD_TIMEOUT`         | `30m`  | Tempo máximo por download                   |
 | `FILE_TTL`                 | `30m`  | Tempo até o arquivo ser apagado             |
+| `MAX_VIDEO_DURATION`       | `3h`   | Vídeos mais longos (e lives) são recusados  |
+| `MAX_FILE_SIZE`            | `4GB`  | Tamanho máximo por arquivo; qualidades maiores somem da lista |
 | `YTDLP_AUTO_UPDATE`        | `true` | Atualiza o yt-dlp ao iniciar o container    |
 | `YTDLP_VERSION`            | `latest` | Versão do yt-dlp instalada no build       |
+
+## Proteções e desempenho
+
+- **Limite por IP (nginx):** 10 buscas/downloads por minuto (folga de 5) e 20 chamadas de API por
+  segundo (folga de 40). Acima disso a resposta é `429` com mensagem. Atrás de outro proxy (Caddy,
+  Traefik), configure `real_ip` no nginx para o limite usar o IP do usuário e não o do proxy.
+- **Limite de duração e tamanho:** aplicado na busca (vídeo recusado com mensagem; qualidades grandes
+  somem da lista) e repetido no download (`--match-filters` e `--max-filesize` do yt-dlp), para valer
+  mesmo chamando a API direto.
+- **Cache de buscas:** 15 minutos por ID do vídeo (até 500 vídeos). A segunda busca responde em ~70 ms.
 
 ## Antes de expor na internet
 
 - Coloque HTTPS na frente (Caddy, Traefik, ou Nginx Proxy Manager com Let's Encrypt).
-- Adicione limite de requisições por IP. Hoje qualquer pessoa pode enfileirar downloads.
 - Os jobs ficam em memória: reiniciar o backend descarta downloads em andamento.
 
 ## Aviso legal

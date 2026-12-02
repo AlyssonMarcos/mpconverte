@@ -1,5 +1,6 @@
-// Textos das seções informativas da página. Mantenha em sincronia com o comportamento
-// real do sistema (ex.: tempo que o arquivo fica disponível = FILE_TTL, padrão 30 min).
+// Textos das seções informativas da página. Mantenha em sincronia com a configuração do
+// servidor: FILE_TTL (padrão 30 min), MAX_VIDEO_DURATION (3h), MAX_FILE_SIZE (4 GB) e o
+// limite de tentativas do nginx (10 buscas/downloads por minuto).
 
 export const STEPS = [
   {
@@ -59,6 +60,11 @@ export const FAQ = [
       'Sim. Como os Shorts são verticais, a qualidade aparece pelo lado menor da imagem: um vídeo de 1080 × 1920 aparece como 1080p.',
   },
   {
+    question: 'Existe limite de duração ou de tamanho?',
+    answer:
+      'Sim. Vídeos de até 3 horas podem ser baixados, e cada arquivo pode ter até 4 GB. Qualidades que passam desse tamanho não aparecem na lista. Transmissões ao vivo só podem ser baixadas depois que terminam.',
+  },
+  {
     question: 'Por quanto tempo o arquivo fica disponível?',
     answer:
       'Cerca de 30 minutos depois de pronto. Nesse período você pode usar "Baixar o arquivo de novo". Depois disso ele é apagado do servidor e nada fica guardado.',
@@ -69,8 +75,8 @@ export const FAQ = [
       'Vídeos privados, com restrição de idade, ao vivo ou bloqueados na região do servidor não podem ser baixados. Confira se o vídeo abre normalmente sem login e tente de novo.',
   },
   {
-    question: 'Apareceu "Muitos downloads em andamento". E agora?',
+    question: 'Apareceu "Muitos downloads em andamento" ou "Muitas tentativas seguidas". E agora?',
     answer:
-      'O servidor processa poucos downloads ao mesmo tempo para continuar rápido para todo mundo. Espere alguns minutos e tente de novo.',
+      'Para continuar rápido para todo mundo, o servidor processa poucos downloads ao mesmo tempo e aceita até 10 buscas ou downloads por minuto de cada pessoa. Espere um minuto e tente de novo.',
   },
 ]

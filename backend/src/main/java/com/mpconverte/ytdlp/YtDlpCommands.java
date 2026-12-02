@@ -61,9 +61,21 @@ public class YtDlpCommands {
                 "--progress-template", "download:" + YtDlpOutput.PROGRESS_PREFIX + "%(progress._percent_str)s",
                 "--windows-filenames", "--trim-filenames", "150",
                 "-o", "%(title)s.%(ext)s"));
+        args.addAll(limitOptions());
         args.addAll(formatOptions(request));
         args.addAll(List.of("--", request.url()));
         return new ProcessCommand(args, outputDir, props.downloadTimeout());
+    }
+
+    /**
+     * Repete no download os limites que a busca já aplica, para valerem mesmo se alguém
+     * chamar a API direto. Quando um limite barra o vídeo, o yt-dlp sai com código 0 sem
+     * gerar arquivo; {@link YtDlpOutput#rejectionMessage} reconhece a mensagem.
+     */
+    private List<String> limitOptions() {
+        return List.of(
+                "--match-filters", "!is_live & duration <= " + props.maxVideoDuration().toSeconds(),
+                "--max-filesize", String.valueOf(props.maxFileSize().toBytes()));
     }
 
     private static List<String> formatOptions(MediaRequest request) {

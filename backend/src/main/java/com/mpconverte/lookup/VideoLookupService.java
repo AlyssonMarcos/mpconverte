@@ -18,6 +18,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.mpconverte.common.ApiException;
+import com.mpconverte.ytdlp.VideoInfo;
 import com.mpconverte.ytdlp.YtDlpService;
 
 import jakarta.annotation.PreDestroy;
@@ -38,21 +39,30 @@ public class VideoLookupService {
 
     private final Map<String, VideoLookup> lookups = new ConcurrentHashMap<>();
     private final YtDlpService ytDlp;
+    private final VideoLimits limits;
+    private final LookupCache cache;
     private final ExecutorService executor = new ThreadPoolExecutor(
             MAX_CONCURRENT_LOOKUPS, MAX_CONCURRENT_LOOKUPS, 0L, TimeUnit.MILLISECONDS,
             new ArrayBlockingQueue<>(MAX_QUEUED_LOOKUPS));
 
-    public VideoLookupService(YtDlpService ytDlp) {
+    public VideoLookupService(YtDlpService ytDlp, VideoLimits limits, LookupCache cache) {
         this.ytDlp = ytDlp;
+        this.limits = limits;
+        this.cache = cache;
     }
 
     /** @param url link já validado */
     public VideoLookup start(String url) {
         VideoLookup lookup = new VideoLookup(url);
+        lookups.put(lookup.getId(), lookup);
+        Optional<VideoInfo> cached = cache.get(url);
+        if (cached.isPresent()) {
+            lookup.complete(cached.get());
+            return lookup;
+        }
         // O yt-dlp leva alguns segundos para iniciar antes da primeira etapa; a barra
         // já começa andando para mostrar que a busca foi aceita.
         lookup.reportProgress(STARTED_PERCENT);
-        lookups.put(lookup.getId(), lookup);
         try {
             executor.submit(() -> process(lookup));
         } catch (RejectedExecutionException e) {
@@ -76,7 +86,9 @@ public class VideoLookupService {
 
     private void process(VideoLookup lookup) {
         try {
-            lookup.complete(ytDlp.fetchInfo(lookup.getUrl(), lookup::reportProgress));
+            VideoInfo info = limits.apply(ytDlp.fetchInfo(lookup.getUrl(), lookup::reportProgress));
+            cache.put(lookup.getUrl(), info);
+            lookup.complete(info);
         } catch (ApiException e) {
             lookup.fail(e.getMessage());
         } catch (Exception e) {

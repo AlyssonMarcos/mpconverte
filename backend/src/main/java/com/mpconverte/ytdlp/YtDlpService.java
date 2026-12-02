@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.DoubleConsumer;
 import java.util.function.IntConsumer;
 
@@ -55,13 +56,18 @@ public class YtDlpService {
     public DownloadResult download(MediaRequest request, Path outputDir, DoubleConsumer onProgress) {
         // Concorrente: a thread leitora ainda pode escrever quando o resultado é montado.
         Deque<String> lastLines = new ConcurrentLinkedDeque<>();
+        AtomicReference<String> rejection = new AtomicReference<>();
         int exitCode = runner.run(commands.download(request, outputDir), line -> {
             if (YtDlpOutput.isProgress(line)) {
                 YtDlpOutput.parsePercent(line).ifPresent(onProgress);
-            } else {
-                keepLast(lastLines, line);
+                return;
             }
+            YtDlpOutput.rejectionMessage(line).ifPresent(rejection::set);
+            keepLast(lastLines, line);
         });
+        if (rejection.get() != null) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, rejection.get());
+        }
         return new DownloadResult(exitCode == 0, String.join("\n", lastLines));
     }
 

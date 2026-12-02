@@ -62,4 +62,13 @@ class YtDlpOutputTest {
         assertThat(YtDlpOutput.isInfoField(YtDlpOutput.INFO_PREFIX + "abc")).isTrue();
         assertThat(YtDlpOutput.isInfoField("[youtube] Extracting URL")).isFalse();
     }
+
+    @Test
+    void reconheceDownloadBarradoPorLimite() {
+        assertThat(YtDlpOutput.rejectionMessage(
+                "[download] Vídeo does not pass filter (!is_live & duration <= 10800), skipping ..")).isPresent();
+        assertThat(YtDlpOutput.rejectionMessage(
+                "[download] File is larger than max-filesize (309288 bytes > 100000 bytes). Aborting.")).isPresent();
+        assertThat(YtDlpOutput.rejectionMessage("[download] Destination: x.mp4")).isEmpty();
+    }
 }

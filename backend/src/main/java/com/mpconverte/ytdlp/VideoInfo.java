@@ -17,4 +17,8 @@ public record VideoInfo(
     public VideoInfo {
         qualities = qualities == null ? List.of() : List.copyOf(qualities);
     }
+
+    public VideoInfo withQualities(List<VideoQuality> newQualities) {
+        return new VideoInfo(id, title, uploader, thumbnail, durationSeconds, newQualities);
+    }
 }

@@ -10,6 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.util.unit.DataSize;
 
 import com.mpconverte.common.ApiException;
 import com.mpconverte.config.AppProperties;
@@ -18,7 +19,7 @@ class UrlValidatorTest {
 
     private final UrlValidator validator = new UrlValidator(new AppProperties(
             "yt-dlp", Path.of("tmp"), 1, Duration.ofMinutes(1), Duration.ofMinutes(1),
-            List.of("youtube.com", "youtu.be")));
+            List.of("youtube.com", "youtu.be"), Duration.ofHours(3), DataSize.ofGigabytes(4)));
 
     @ParameterizedTest
     @ValueSource(strings = {

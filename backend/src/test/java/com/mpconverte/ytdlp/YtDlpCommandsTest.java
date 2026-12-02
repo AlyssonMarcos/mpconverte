@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.util.unit.DataSize;
 
 import com.mpconverte.config.AppProperties;
 import com.mpconverte.media.MediaFormat;
@@ -19,7 +20,7 @@ class YtDlpCommandsTest {
     private static final Duration DOWNLOAD_TIMEOUT = Duration.ofMinutes(7);
 
     private final YtDlpCommands commands = new YtDlpCommands(new AppProperties(
-            "yt-dlp", Path.of("tmp"), 1, DOWNLOAD_TIMEOUT, Duration.ofMinutes(1), List.of("youtu.be")));
+            "yt-dlp", Path.of("tmp"), 1, DOWNLOAD_TIMEOUT, Duration.ofMinutes(1), List.of("youtu.be"), Duration.ofHours(3), DataSize.ofGigabytes(4)));
 
     @Test
     void urlSempreVemDepoisDoSeparadorDeOpcoes() {
@@ -74,5 +75,13 @@ class YtDlpCommandsTest {
     @Test
     void mp4SemQualidadeUsaOMelhorDisponivel() {
         assertThat(YtDlpCommands.videoFormatSelector(null)).doesNotContain("height");
+    }
+
+    @Test
+    void downloadAplicaOsLimitesDeDuracaoETamanho() {
+        List<String> args = commands.download(new MediaRequest(URL, MediaFormat.MP4, 720), Path.of("out")).args();
+
+        assertThat(args).containsSequence("--match-filters", "!is_live & duration <= 10800");
+        assertThat(args).containsSequence("--max-filesize", String.valueOf(4L * 1024 * 1024 * 1024));
     }
 }

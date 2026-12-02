@@ -26,26 +26,26 @@ export function useVideoSearch() {
       setError('')
       setProgress(0)
       setSearching(true)
+      /** Aplica o estado da busca; retorna true quando terminou. */
+      const apply = (lookup) => {
+        setProgress(lookup.progress)
+        if (lookup.status === 'DONE') {
+          setVideo({ url, info: lookup.info })
+          setSearching(false)
+          return true
+        }
+        if (lookup.status === 'ERROR') {
+          fail(lookup.error || 'Não encontramos esse vídeo. Tente de novo')
+          return true
+        }
+        return false
+      }
+
       try {
         const lookup = await startLookup(url)
-        setProgress(lookup.progress)
-        poller.start(
-          () => getLookup(lookup.id),
-          (current) => {
-            setProgress(current.progress)
-            if (current.status === 'DONE') {
-              setVideo({ url, info: current.info })
-              setSearching(false)
-              return true
-            }
-            if (current.status === 'ERROR') {
-              fail(current.error || 'Não encontramos esse vídeo. Tente de novo')
-              return true
-            }
-            return false
-          },
-          (err) => fail(err.message),
-        )
+        // Vídeo já buscado há pouco: o servidor responde pronto na hora (cache).
+        if (apply(lookup)) return
+        poller.start(() => getLookup(lookup.id), apply, (err) => fail(err.message))
       } catch (err) {
         fail(err.message)
       }

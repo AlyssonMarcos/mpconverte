@@ -23,6 +23,8 @@ $project = 'mp-converte-test'
 $base = "http://localhost:$Port"
 # Video curto e estavel ("Me at the zoo", 19s), bom para teste rapido.
 $videoUrl = 'https://www.youtube.com/watch?v=jNQXAC9IVRw'
+# Video de 10:35 ("Big Buck Bunny"): com o limite de teste de 5 min abaixo, deve ser recusado.
+$longVideoUrl = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ'
 
 # O Docker Bake no Windows falha se a letra do drive vier minuscula (c:\). Normaliza.
 $root = Split-Path -Parent $PSScriptRoot
@@ -30,6 +32,8 @@ $root = $root.Substring(0, 1).ToUpper() + $root.Substring(1)
 Set-Location $root
 [Environment]::CurrentDirectory = $root
 $env:APP_PORT = "$Port"
+# Limite curto so no projeto de teste, para verificar a recusa de video longo.
+$env:MAX_VIDEO_DURATION = '5m'
 
 $results = [System.Collections.Generic.List[object]]::new()
 $totalTimer = [Diagnostics.Stopwatch]::StartNew()
@@ -54,9 +58,11 @@ function Test-Step([string]$name, [scriptblock]$check) {
 }
 
 function Invoke-Api([string]$method, [string]$path, $body) {
-    $params = @{ Method = $method; Uri = "$base$path"; TimeoutSec = 90 }
+    $params = @{ Method = $method; Uri = "$base$path"; TimeoutSec = 90; UseBasicParsing = $true }
     if ($body) { $params.Body = ($body | ConvertTo-Json); $params.ContentType = 'application/json' }
-    Invoke-RestMethod @params
+    $response = Invoke-WebRequest @params
+    # O PowerShell 5.1 le JSON sem charset como Latin-1; a API responde em UTF-8.
+    [Text.Encoding]::UTF8.GetString($response.RawContentStream.ToArray()) | ConvertFrom-Json
 }
 
 function Wait-Until([string]$what, [int]$seconds, [scriptblock]$condition) {
@@ -66,6 +72,26 @@ function Wait-Until([string]$what, [int]$seconds, [scriptblock]$condition) {
         Start-Sleep -Milliseconds 500
     }
     throw "$what nao ficou pronto em ${seconds}s"
+}
+
+function Get-HttpStatus([scriptblock]$request) {
+    try { & $request | Out-Null; return 200 }
+    catch [System.Net.WebException] { return [int]$_.Exception.Response.StatusCode }
+}
+
+# Inicia a busca e acompanha ate terminar. Guarda as etapas de progresso em $script:lookupSteps.
+function Invoke-Lookup([string]$url) {
+    $lookup = Invoke-Api POST '/api/videos/lookups' @{ url = $url }
+    $script:lookupSteps = [System.Collections.Generic.List[int]]::new()
+    $script:lookupSteps.Add($lookup.progress)
+    $script:lookupResult = $lookup
+    if ($lookup.status -ne 'RUNNING') { return $lookup }
+    Wait-Until 'busca do video' 120 {
+        $script:lookupResult = Invoke-Api GET "/api/videos/lookups/$($lookup.id)"
+        if ($script:lookupSteps[-1] -ne $script:lookupResult.progress) { $script:lookupSteps.Add($script:lookupResult.progress) }
+        $script:lookupResult.status -ne 'RUNNING'
+    }
+    $script:lookupResult
 }
 
 function Test-Download([string]$format, $quality, [string]$extension) {
@@ -107,33 +133,64 @@ try {
     } | Out-Null
 
     Test-Step 'link invalido -> 400' {
-        try { Invoke-Api POST '/api/videos/lookups' @{ url = 'https://vimeo.com/1' } | Out-Null; throw 'aceitou link invalido' }
-        catch [System.Net.WebException] {
-            $code = [int]$_.Exception.Response.StatusCode
-            if ($code -ne 400) { throw "esperava 400, veio $code" }
-            'HTTP 400'
-        }
+        $code = Get-HttpStatus { Invoke-Api POST '/api/videos/lookups' @{ url = 'https://vimeo.com/1' } }
+        if ($code -ne 400) { throw "esperava 400, veio $code" }
+        'HTTP 400'
     } | Out-Null
 
     Test-Step 'buscar info do video' {
-        $lookup = Invoke-Api POST '/api/videos/lookups' @{ url = $videoUrl }
-        $steps = [System.Collections.Generic.List[int]]::new()
-        Wait-Until 'busca do video' 120 {
-            $script:lookup = Invoke-Api GET "/api/videos/lookups/$($lookup.id)"
-            if ($steps.Count -eq 0 -or $steps[-1] -ne $script:lookup.progress) { $steps.Add($script:lookup.progress) }
-            $script:lookup.status -ne 'RUNNING'
-        }
+        $script:lookup = Invoke-Lookup $videoUrl
         if ($script:lookup.status -ne 'DONE') { throw "status $($script:lookup.status): $($script:lookup.error)" }
         if (-not $script:lookup.info.title) { throw 'sem titulo' }
         $qualities = @($script:lookup.info.qualities | ForEach-Object { "$($_.resolution)p" }) -join ' '
         if (-not $qualities) { throw 'nenhuma qualidade listada' }
-        "'$($script:lookup.info.title)', qualidades: $qualities, progresso: $($steps -join '% > ')%"
+        "'$($script:lookup.info.title)', qualidades: $qualities, progresso: $($script:lookupSteps -join '% > ')%"
+    } | Out-Null
+
+    Test-Step 'busca repetida (cache)' {
+        $timer = [Diagnostics.Stopwatch]::StartNew()
+        $cached = Invoke-Api POST '/api/videos/lookups' @{ url = 'https://youtu.be/jNQXAC9IVRw' }
+        $ms = $timer.ElapsedMilliseconds
+        if ($cached.status -ne 'DONE') { throw "esperava pronto na hora, veio $($cached.status)" }
+        if ($ms -gt 1000) { throw "demorou ${ms}ms" }
+        "pronta em ${ms}ms (outro formato de link, mesmo video)"
+    } | Out-Null
+
+    Test-Step 'limite de duracao (5 min no teste)' {
+        $long = Invoke-Lookup $longVideoUrl
+        if ($long.status -ne 'ERROR') { throw "video de 10 min deveria ser recusado, veio $($long.status)" }
+        if ($long.error -notmatch 'longo demais') { throw "mensagem inesperada: $($long.error)" }
+        $long.error
     } | Out-Null
 
     Test-Step 'download MP3 (ffmpeg)' { Test-Download 'MP3' $null 'mp3' } | Out-Null
     Test-Step 'download MP4 (qualidade da lista)' {
         $quality = @($script:lookup.info.qualities)[0]
         "$($quality.resolution)p: " + (Test-Download 'MP4' $quality.maxHeight 'mp4')
+    } | Out-Null
+
+    Test-Step 'download direto de video longo -> recusado' {
+        # Sem passar pela busca: o proprio yt-dlp barra pelo --match-filters.
+        $job = Invoke-Api POST '/api/downloads' @{ url = $longVideoUrl; format = 'MP3' }
+        Wait-Until 'download recusado' 90 {
+            $script:status = Invoke-Api GET "/api/downloads/$($job.id)"
+            $script:status.status -in 'DONE', 'ERROR'
+        }
+        if ($script:status.status -ne 'ERROR') { throw "deveria ser recusado, veio $($script:status.status)" }
+        if ($script:status.error -notmatch 'limite') { throw "mensagem inesperada: $($script:status.error)" }
+        $script:status.error
+    } | Out-Null
+
+    # Por ultimo: depois deste teste o IP fica limitado por alguns segundos.
+    Test-Step 'limite por IP -> 429' {
+        $codes = 1..20 | ForEach-Object {
+            Get-HttpStatus { Invoke-Api POST '/api/videos/lookups' @{ url = 'https://vimeo.com/1' } }
+        }
+        $limited = @($codes | Where-Object { $_ -eq 429 }).Count
+        if ($limited -eq 0) { throw "nenhum 429 em 20 tentativas (codigos: $($codes -join ','))" }
+        $response = try { Invoke-Api POST '/api/videos/lookups' @{ url = 'https://vimeo.com/1' } } catch { $_.ErrorDetails.Message }
+        if ("$response" -notmatch 'Muitas tentativas') { throw "429 sem a mensagem esperada: $response" }
+        "$limited de 20 tentativas recusadas com 429"
     } | Out-Null
 } catch {
     Write-Host "  Interrompido: $($_.Exception.Message)" -ForegroundColor Red
