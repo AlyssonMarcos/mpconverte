@@ -2,7 +2,7 @@ package com.mpconverte.common;
 
 import org.springframework.http.HttpStatus;
 
-/** Erro de negocio com status HTTP e mensagem que podem ser mostrados ao usuario. */
+/** Erro com status HTTP e mensagem que pode ser mostrada ao usuário. */
 public class ApiException extends RuntimeException {
 
     private final HttpStatus status;

@@ -1,4 +1,4 @@
-package com.mpconverte.download;
+package com.mpconverte.media;
 
 public enum MediaFormat {
     /** Video com audio. */

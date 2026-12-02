@@ -25,23 +25,23 @@ public class GlobalExceptionHandler {
         String detail = ex.getBindingResult().getFieldErrors().stream()
                 .map(e -> e.getField() + ": " + e.getDefaultMessage())
                 .findFirst()
-                .orElse("Requisicao invalida");
+                .orElse("Requisição inválida");
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
     }
 
-    /** JSON malformado ou valor invalido (ex.: "format": "AVI") e erro do cliente, nao 500. */
+    /** JSON malformado ou valor inválido (ex.: "format": "AVI") é erro do cliente, não 500. */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ProblemDetail handleUnreadable(HttpMessageNotReadableException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Requisicao invalida");
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Requisição inválida");
     }
 
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception ex) {
-        // Excecoes do Spring MVC (404 de recurso, 405, 415...) ja trazem o status certo.
+        // Exceções do Spring MVC (404 de recurso, 405, 415...) já trazem o status certo.
         if (ex instanceof ErrorResponse errorResponse) {
             return errorResponse.getBody();
         }
         log.error("Erro inesperado", ex);
-        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno no servidor");
+        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno no servidor. Tente de novo");
     }
 }

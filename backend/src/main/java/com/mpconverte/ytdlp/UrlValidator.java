@@ -12,8 +12,8 @@ import com.mpconverte.common.ApiException;
 import com.mpconverte.config.AppProperties;
 
 /**
- * Aceita apenas URLs http(s) de hosts permitidos. Impede que o yt-dlp seja usado
- * para acessar sites arbitrarios ou redes internas a partir do servidor.
+ * Aceita apenas URLs http(s) de hosts permitidos (e subdomínios). Impede que o yt-dlp
+ * seja usado para acessar sites arbitrários ou a rede interna a partir do servidor.
  */
 @Component
 public class UrlValidator {
@@ -22,33 +22,41 @@ public class UrlValidator {
 
     public UrlValidator(AppProperties props) {
         this.allowedHosts = props.allowedHosts().stream()
-                .map(h -> h.toLowerCase(Locale.ROOT))
+                .map(host -> host.toLowerCase(Locale.ROOT))
                 .toList();
     }
 
+    /** @return a URL normalizada, pronta para o yt-dlp */
     public String validate(String rawUrl) {
-        String url = rawUrl == null ? "" : rawUrl.trim();
-        URI uri;
-        try {
-            uri = new URI(url);
-        } catch (URISyntaxException e) {
-            throw invalid();
-        }
-        String scheme = uri.getScheme();
-        String host = uri.getHost();
-        if (scheme == null || host == null
-                || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))
-                || !isAllowed(host.toLowerCase(Locale.ROOT))) {
-            throw invalid();
+        URI uri = parse(rawUrl);
+        if (!isHttp(uri.getScheme()) || !isAllowedHost(uri.getHost())) {
+            throw invalidUrl();
         }
         return uri.toString();
     }
 
-    private boolean isAllowed(String host) {
-        return allowedHosts.stream().anyMatch(a -> host.equals(a) || host.endsWith("." + a));
+    private static URI parse(String rawUrl) {
+        try {
+            return new URI(rawUrl == null ? "" : rawUrl.trim());
+        } catch (URISyntaxException e) {
+            throw invalidUrl();
+        }
     }
 
-    private static ApiException invalid() {
-        return new ApiException(HttpStatus.BAD_REQUEST, "Informe um link valido do YouTube");
+    private static boolean isHttp(String scheme) {
+        return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
+    }
+
+    private boolean isAllowedHost(String host) {
+        if (host == null) {
+            return false;
+        }
+        String normalized = host.toLowerCase(Locale.ROOT);
+        return allowedHosts.stream()
+                .anyMatch(allowed -> normalized.equals(allowed) || normalized.endsWith("." + allowed));
+    }
+
+    private static ApiException invalidUrl() {
+        return new ApiException(HttpStatus.BAD_REQUEST, "Cole um link do YouTube, como https://youtu.be/...");
     }
 }

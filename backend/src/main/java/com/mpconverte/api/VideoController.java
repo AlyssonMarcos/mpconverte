@@ -19,13 +19,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.mpconverte.api.dto.Dtos.DownloadRequest;
-import com.mpconverte.api.dto.Dtos.InfoRequest;
-import com.mpconverte.api.dto.Dtos.JobResponse;
-import com.mpconverte.common.ApiException;
-import com.mpconverte.download.DownloadJob;
+import com.mpconverte.api.dto.DownloadRequest;
+import com.mpconverte.api.dto.InfoRequest;
+import com.mpconverte.api.dto.JobResponse;
 import com.mpconverte.download.DownloadService;
-import com.mpconverte.download.JobStatus;
+import com.mpconverte.media.MediaRequest;
 import com.mpconverte.ytdlp.UrlValidator;
 import com.mpconverte.ytdlp.VideoInfo;
 import com.mpconverte.ytdlp.YtDlpService;
@@ -47,39 +45,36 @@ public class VideoController {
     }
 
     @PostMapping("/videos/info")
-    public VideoInfo info(@Valid @RequestBody InfoRequest req) {
-        return ytDlp.fetchInfo(urlValidator.validate(req.url()));
+    public VideoInfo getVideoInfo(@Valid @RequestBody InfoRequest request) {
+        return ytDlp.fetchInfo(urlValidator.validate(request.url()));
     }
 
     @PostMapping("/downloads")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    public JobResponse startDownload(@Valid @RequestBody DownloadRequest req) {
-        String url = urlValidator.validate(req.url());
-        return JobResponse.from(downloads.start(url, req.format(), req.quality()));
+    public JobResponse startDownload(@Valid @RequestBody DownloadRequest request) {
+        MediaRequest media = new MediaRequest(
+                urlValidator.validate(request.url()), request.format(), request.quality());
+        return JobResponse.from(downloads.start(media));
     }
 
     @GetMapping("/downloads/{id}")
-    public JobResponse status(@PathVariable String id) {
+    public JobResponse getDownloadStatus(@PathVariable String id) {
         return JobResponse.from(downloads.get(id));
     }
 
     @GetMapping("/downloads/{id}/file")
-    public ResponseEntity<Resource> file(@PathVariable String id) {
-        DownloadJob job = downloads.get(id);
-        if (job.getStatus() != JobStatus.DONE || job.getFile() == null) {
-            throw new ApiException(HttpStatus.CONFLICT, "O arquivo ainda nao esta pronto");
-        }
-        Path file = job.getFile();
-        FileSystemResource resource = new FileSystemResource(file);
-        if (!resource.exists()) {
-            throw new ApiException(HttpStatus.GONE, "O arquivo expirou");
-        }
+    public ResponseEntity<Resource> getDownloadFile(@PathVariable String id) {
+        return asAttachment(downloads.getReadyFile(id));
+    }
+
+    private static ResponseEntity<Resource> asAttachment(Path file) {
         String name = file.getFileName().toString();
-        MediaType type = MediaTypeFactory.getMediaType(name).orElse(MediaType.APPLICATION_OCTET_STREAM);
+        ContentDisposition disposition = ContentDisposition.attachment()
+                .filename(name, StandardCharsets.UTF_8)
+                .build();
         return ResponseEntity.ok()
-                .contentType(type)
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(name, StandardCharsets.UTF_8).build().toString())
-                .body(resource);
+                .contentType(MediaTypeFactory.getMediaType(name).orElse(MediaType.APPLICATION_OCTET_STREAM))
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .body(new FileSystemResource(file));
     }
 }
