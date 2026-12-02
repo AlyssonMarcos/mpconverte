@@ -22,3 +22,6 @@ frontend/dist/
 .classpath
 .DS_Store
 Thumbs.db
+
+# Downloads da homologacao local
+backend/data/

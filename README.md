@@ -47,6 +47,20 @@ usa no YouTube). Por padrão o yt-dlp se atualiza ao iniciar o container (`YTDLP
 porque o YouTube muda com frequência. Se os downloads pararem de funcionar, reinicie o backend:
 `docker compose restart backend`.
 
+## Homologação (sem Docker)
+
+Um único processo: o Spring Boot serve a API e o site compilado (`frontend/dist`), sem nginx.
+Precisa de Java 21+, Node, `yt-dlp` e `ffmpeg` no PATH (`deno` é recomendado).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\homolog.ps1              # compila e sobe em :8080
+powershell -ExecutionPolicy Bypass -File scripts\homolog.ps1 -Port 9090   # outra porta
+powershell -ExecutionPolicy Bypass -File scripts\homolog.ps1 -SkipBuild   # sobe sem recompilar
+```
+
+Configuração no perfil `backend/src/main/resources/application-homolog.yml`. Os downloads ficam em
+`backend/data/downloads`. Mantenha o yt-dlp atualizado com `yt-dlp -U`.
+
 ## Desenvolvimento local
 
 **Backend** (precisa do `yt-dlp` e do `ffmpeg` instalados e no PATH):

@@ -1,0 +1,19 @@
+# Perfil de homologacao: roda sem Docker, em um processo so.
+# O Spring Boot serve a API (/api) e tambem o site ja compilado (frontend/dist).
+# Ativar com: --spring.profiles.active=homolog  (o script scripts/homolog.ps1 ja faz isso)
+
+server:
+  port: ${PORT:8080}
+
+spring:
+  web:
+    resources:
+      # Pasta do build do React. Caminho relativo a pasta de onde o java e executado.
+      static-locations: file:${FRONTEND_DIST:../frontend/dist/}
+
+app:
+  download-dir: ${DOWNLOAD_DIR:./data/downloads}
+
+logging:
+  level:
+    com.mpconverte: DEBUG
