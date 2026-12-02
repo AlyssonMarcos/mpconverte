@@ -1,10 +1,13 @@
+# syntax=docker/dockerfile:1
+
 # ---------- Etapa 1: build do jar ----------
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
 COPY pom.xml .
-RUN mvn -B -q dependency:go-offline
 COPY src ./src
-RUN mvn -B -q package -DskipTests
+# O cache do ~/.m2 sobrevive entre builds: mudar o codigo nao baixa as dependencias de novo.
+# Os testes rodam fora do Docker (./mvnw test e scripts/smoke-test.ps1).
+RUN --mount=type=cache,target=/root/.m2 mvn -B -q package -DskipTests
 
 # ---------- Etapa 2: imagem de execucao ----------
 FROM eclipse-temurin:21-jre
@@ -56,7 +59,9 @@ ENV DOWNLOAD_DIR=/data/downloads \
     JAVA_OPTS="-XX:MaxRAMPercentage=75"
 
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+# --start-interval: enquanto sobe, checa a cada 2s (e nao a cada 30s), entao o
+# frontend, que espera o backend ficar saudavel, sobe logo.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --start-interval=2s --retries=3 \
     CMD curl -fs http://localhost:8080/actuator/health || exit 1
 
 ENTRYPOINT ["docker-entrypoint.sh"]

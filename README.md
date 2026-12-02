@@ -47,6 +47,24 @@ docker compose down              # parar
 docker compose up -d --build     # atualizar após um git pull
 ```
 
+### Testar os containers depois de uma atualização
+
+Um comando faz o build, sobe os containers, espera ficarem saudáveis e testa a API de verdade
+(site, link inválido, busca, download MP3 e MP4). No final mostra **PASSOU/FALHOU** com o tempo de
+cada etapa e, se falhar, os logs do backend:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\smoke-test.ps1                    # tudo
+powershell -ExecutionPolicy Bypass -File scripts\smoke-test.ps1 -Service frontend  # só reconstrói o frontend
+powershell -ExecutionPolicy Bypass -File scripts\smoke-test.ps1 -Service backend   # só reconstrói o backend
+powershell -ExecutionPolicy Bypass -File scripts\smoke-test.ps1 -SkipBuild         # testa as imagens atuais
+powershell -ExecutionPolicy Bypass -File scripts\smoke-test.ps1 -Keep              # deixa rodando em :8088
+```
+
+Ele roda em um projeto separado (`mp-converte-test`, porta 8088), sem mexer na instância de produção,
+e apaga tudo no final. Os builds usam cache do Maven e do npm, então depois de uma mudança no código
+o teste completo leva cerca de 1 minuto. O primeiro build da máquina leva uns 3 minutos.
+
 O container do backend já inclui `yt-dlp`, `ffmpeg`, `python3` e `deno` (runtime JS que o yt-dlp
 usa no YouTube). Por padrão o yt-dlp se atualiza ao iniciar o container (`YTDLP_AUTO_UPDATE=true`),
 porque o YouTube muda com frequência. Se os downloads pararem de funcionar, reinicie o backend:
