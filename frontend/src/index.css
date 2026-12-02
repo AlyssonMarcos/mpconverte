@@ -1,13 +1,20 @@
-/* ---------- Tokens ---------- */
+/* ---------- Tokens: tema escuro suave, com destaque vermelho ---------- */
 :root {
-  --aluminum: #e3e6e9;
-  --face: #f4f5f6;
-  --ink: #17202a;
-  --graphite: #56616d;
-  --rule: #c5cbd1;
-  --signal: #e9a21b;
-  --signal-off: #cfd4d9;
-  --error: #b3261e;
+  --bg: #16181d;
+  --surface: #1e2128;
+  --surface-raised: #262a32;
+  --border: #2e333c;
+  --text: #e8eaee;
+  --text-muted: #9ba2ae;
+  --placeholder: #6c7380;
+
+  /* Vermelho do botão: texto branco por cima tem contraste 4,6:1 (WCAG AA). */
+  --accent: #d63a40;
+  --accent-hover: #c2333a;
+  /* Vermelho mais claro para preencher o medidor (sem texto por cima). */
+  --accent-fill: #e5484d;
+  --accent-soft: rgb(229 72 77 / 0.14);
+  --error-text: #ff8a8f;
 
   --font: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
   --radius-control: 6px;
@@ -16,9 +23,9 @@
   font-family: var(--font);
   font-size: 100%;
   line-height: 1.5;
-  color: var(--ink);
-  background: var(--aluminum);
-  color-scheme: light;
+  color: var(--text);
+  background: var(--bg);
+  color-scheme: dark;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -34,12 +41,13 @@ body {
 }
 
 a {
-  color: var(--ink);
+  color: var(--text);
   text-underline-offset: 0.2em;
+  text-decoration-color: var(--accent-fill);
 }
 
 :focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 
@@ -75,7 +83,7 @@ a {
   margin: 1rem 0 0;
   max-width: 34rem;
   font-size: 1.125rem;
-  color: var(--graphite);
+  color: var(--text-muted);
   text-wrap: pretty;
 }
 
@@ -88,23 +96,24 @@ a {
   padding: 0.8rem 1.25rem;
   cursor: pointer;
   white-space: nowrap;
+  transition: background-color 120ms ease;
 }
 
-.button--ink {
-  background: var(--ink);
-  color: var(--face);
+.button--primary {
+  background: var(--accent);
+  color: #fff;
 }
 
-.button--ink:hover:not(:disabled) {
-  background: #2b3846;
+.button--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
 }
 
 .button:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
-/* ---------- Busca: o campo é a "entrada" do aparelho ---------- */
+/* ---------- Busca ---------- */
 .search {
   display: flex;
   flex-direction: column;
@@ -112,7 +121,7 @@ a {
 }
 
 .search__label {
-  font-weight: 650;
+  font-weight: 600;
   font-size: 0.9375rem;
 }
 
@@ -120,14 +129,14 @@ a {
   display: flex;
   gap: 0.5rem;
   padding: 0.5rem;
-  background: var(--face);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-panel);
-  box-shadow: inset 0 2px 4px rgb(23 32 42 / 0.08);
+  transition: border-color 120ms ease;
 }
 
 .search__slot:focus-within {
-  border-color: var(--ink);
+  border-color: var(--accent-fill);
 }
 
 .search__input {
@@ -135,7 +144,7 @@ a {
   min-width: 0;
   font: inherit;
   font-size: 1.0625rem;
-  color: var(--ink);
+  color: var(--text);
   background: transparent;
   border: 0;
   padding: 0.6rem 0.5rem;
@@ -146,7 +155,7 @@ a {
 }
 
 .search__input::placeholder {
-  color: #7b8591;
+  color: var(--placeholder);
 }
 
 .search__progress {
@@ -159,16 +168,17 @@ a {
 .search__status {
   margin: 0;
   font-variant-numeric: tabular-nums;
-  color: var(--graphite);
+  color: var(--text-muted);
 }
 
 /* ---------- Erro ---------- */
 .alert {
   margin: 0;
   padding: 0.85rem 1rem;
-  border-left: 4px solid var(--error);
-  background: var(--face);
-  color: var(--error);
+  border-left: 3px solid var(--accent-fill);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  background: var(--accent-soft);
+  color: var(--error-text);
   font-weight: 550;
 }
 
@@ -178,8 +188,8 @@ a {
   grid-template-columns: 15rem 1fr;
   gap: 1.5rem;
   padding: 1.25rem;
-  background: var(--face);
-  border: 1px solid var(--rule);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-panel);
 }
 
@@ -188,7 +198,7 @@ a {
   aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: 4px;
-  background: var(--signal-off);
+  background: var(--surface-raised);
 }
 
 .panel__body {
@@ -213,14 +223,14 @@ a {
   align-items: center;
   gap: 0.5rem 0.75rem;
   margin-top: -0.5rem;
-  color: var(--graphite);
+  color: var(--text-muted);
 }
 
 .panel__duration {
   font-variant-numeric: tabular-nums;
   padding: 0.05rem 0.45rem;
-  border: 1px solid var(--rule);
   border-radius: 4px;
+  background: var(--surface-raised);
   font-size: 0.875rem;
 }
 
@@ -238,7 +248,7 @@ a {
 .panel__status {
   margin: 0;
   font-variant-numeric: tabular-nums;
-  color: var(--graphite);
+  color: var(--text-muted);
 }
 
 /* ---------- Escolha de formato ---------- */
@@ -253,9 +263,9 @@ a {
   display: inline-flex;
   margin: 0;
   padding: 3px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border);
   border-radius: var(--radius-control);
-  background: var(--aluminum);
+  background: var(--bg);
 }
 
 .picker__format {
@@ -275,21 +285,23 @@ a {
   padding: 0.5rem 0.9rem;
   border-radius: 4px;
   font-weight: 600;
-  color: var(--graphite);
+  color: var(--text-muted);
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
 .picker__format input:checked + span {
-  background: var(--ink);
-  color: var(--face);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--accent-fill);
 }
 
 .picker__format input:focus-visible + span {
-  outline: 3px solid var(--ink);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 
 .picker__formats:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
 .picker__quality {
@@ -298,40 +310,36 @@ a {
   gap: 0.25rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--graphite);
+  color: var(--text-muted);
 }
 
 .picker__quality select {
   font: inherit;
   font-size: 1rem;
   font-weight: 500;
-  color: var(--ink);
-  background: var(--face);
-  border: 1px solid var(--rule);
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
   border-radius: var(--radius-control);
   padding: 0.5rem 0.6rem;
 }
 
-/* ---------- Medidor de nível (o elemento marcante) ---------- */
+/* ---------- Medidor de nível ---------- */
 .meter {
   display: grid;
   grid-template-columns: repeat(24, 1fr);
   gap: 3px;
-  height: 1.125rem;
-  padding: 3px;
-  background: var(--ink);
-  border-radius: 4px;
+  height: 0.875rem;
 }
 
 .meter__segment {
-  border-radius: 1px;
-  background: #2f3b48;
+  border-radius: 2px;
+  background: var(--surface-raised);
   transition: background-color 120ms linear;
 }
 
 .meter__segment--lit {
-  background: var(--signal);
-  box-shadow: 0 0 6px rgb(233 162 27 / 0.55);
+  background: var(--accent-fill);
 }
 
 /* Durante a conversão o medidor "respira" para mostrar que ainda está trabalhando. */
@@ -346,6 +354,9 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .button,
+  .search__slot,
+  .picker__format span,
   .meter__segment {
     transition: none;
   }
@@ -358,9 +369,9 @@ a {
 .footnote {
   margin-top: 1rem;
   padding-top: 1rem;
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--border);
   font-size: 0.8125rem;
-  color: var(--graphite);
+  color: var(--text-muted);
   text-wrap: pretty;
 }
 

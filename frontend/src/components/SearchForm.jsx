@@ -28,7 +28,7 @@ export function SearchForm({ onSearch, searching, progress, disabled }) {
           readOnly={searching}
           required
         />
-        <button className="button button--ink" type="submit" disabled={searching || disabled}>
+        <button className="button button--primary" type="submit" disabled={searching || disabled}>
           Buscar vídeo
         </button>
       </div>

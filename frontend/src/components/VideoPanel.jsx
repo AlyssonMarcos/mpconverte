@@ -33,7 +33,7 @@ export function VideoPanel({ info, download, onDownload }) {
         />
 
         <button
-          className="button button--ink panel__action"
+          className="button button--primary panel__action"
           onClick={() => onDownload({ format, quality: format === 'MP4' ? quality : null })}
           disabled={inProgress}
         >
