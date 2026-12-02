@@ -107,7 +107,7 @@ try {
     } | Out-Null
 
     Test-Step 'link invalido -> 400' {
-        try { Invoke-Api POST '/api/videos/info' @{ url = 'https://vimeo.com/1' } | Out-Null; throw 'aceitou link invalido' }
+        try { Invoke-Api POST '/api/videos/lookups' @{ url = 'https://vimeo.com/1' } | Out-Null; throw 'aceitou link invalido' }
         catch [System.Net.WebException] {
             $code = [int]$_.Exception.Response.StatusCode
             if ($code -ne 400) { throw "esperava 400, veio $code" }
@@ -116,9 +116,16 @@ try {
     } | Out-Null
 
     Test-Step 'buscar info do video' {
-        $info = Invoke-Api POST '/api/videos/info' @{ url = $videoUrl }
-        if (-not $info.title) { throw 'sem titulo' }
-        "'$($info.title)' ($($info.durationSeconds)s)"
+        $lookup = Invoke-Api POST '/api/videos/lookups' @{ url = $videoUrl }
+        $steps = [System.Collections.Generic.List[int]]::new()
+        Wait-Until 'busca do video' 120 {
+            $script:lookup = Invoke-Api GET "/api/videos/lookups/$($lookup.id)"
+            if ($steps.Count -eq 0 -or $steps[-1] -ne $script:lookup.progress) { $steps.Add($script:lookup.progress) }
+            $script:lookup.status -ne 'RUNNING'
+        }
+        if ($script:lookup.status -ne 'DONE') { throw "status $($script:lookup.status): $($script:lookup.error)" }
+        if (-not $script:lookup.info.title) { throw 'sem titulo' }
+        "'$($script:lookup.info.title)' ($($script:lookup.info.durationSeconds)s), progresso: $($steps -join '% > ')%"
     } | Out-Null
 
     Test-Step 'download MP3 (ffmpeg)' { Test-Download 'MP3' $null 'mp3' } | Out-Null

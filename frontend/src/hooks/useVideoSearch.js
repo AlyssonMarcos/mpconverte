@@ -1,24 +1,57 @@
 import { useCallback, useState } from 'react'
-import { getVideoInfo } from '../api'
+import { getLookup, startLookup } from '../api'
+import { LOOKUP_POLL_INTERVAL_MS } from '../constants'
+import { usePoller } from './usePoller'
 
-/** Busca as informações de um vídeo e guarda o link exato que foi buscado. */
+/**
+ * Busca as informações de um vídeo mostrando o percentual da busca, e guarda o
+ * link exato que foi buscado.
+ */
 export function useVideoSearch() {
   const [video, setVideo] = useState(null) // { url, info }
-  const [loading, setLoading] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [progress, setProgress] = useState(0)
   const [error, setError] = useState('')
+  const poller = usePoller(LOOKUP_POLL_INTERVAL_MS)
 
-  const search = useCallback(async (url) => {
-    setVideo(null)
-    setError('')
-    setLoading(true)
-    try {
-      setVideo({ url, info: await getVideoInfo(url) })
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
+  const fail = useCallback((message) => {
+    setError(message)
+    setSearching(false)
   }, [])
 
-  return { video, loading, error, search }
+  const search = useCallback(
+    async (url) => {
+      poller.stop()
+      setVideo(null)
+      setError('')
+      setProgress(0)
+      setSearching(true)
+      try {
+        const lookup = await startLookup(url)
+        setProgress(lookup.progress)
+        poller.start(
+          () => getLookup(lookup.id),
+          (current) => {
+            setProgress(current.progress)
+            if (current.status === 'DONE') {
+              setVideo({ url, info: current.info })
+              setSearching(false)
+              return true
+            }
+            if (current.status === 'ERROR') {
+              fail(current.error || 'Não encontramos esse vídeo. Tente de novo')
+              return true
+            }
+            return false
+          },
+          (err) => fail(err.message),
+        )
+      } catch (err) {
+        fail(err.message)
+      }
+    },
+    [poller, fail],
+  )
+
+  return { video, searching, progress, error, search }
 }

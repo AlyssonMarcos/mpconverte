@@ -149,6 +149,19 @@ a {
   color: #7b8591;
 }
 
+.search__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.search__status {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--graphite);
+}
+
 /* ---------- Erro ---------- */
 .alert {
   margin: 0;

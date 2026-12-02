@@ -36,8 +36,11 @@ public class YtDlpCommands {
         List<String> args = new ArrayList<>();
         args.add(props.ytdlpBinary());
         args.addAll(SINGLE_VIDEO);
-        args.addAll(List.of("--skip-download", "--no-warnings"));
-        INFO_FIELDS.forEach(field -> args.addAll(List.of("--print", "%(" + field + ")s")));
+        // --print liga o modo silencioso; --no-quiet traz de volta as linhas de etapa
+        // ("Downloading webpage"...), usadas para calcular o progresso da busca.
+        args.addAll(List.of("--skip-download", "--no-warnings", "--no-quiet"));
+        INFO_FIELDS.forEach(field ->
+                args.addAll(List.of("--print", YtDlpOutput.INFO_PREFIX + "%(" + field + ")s")));
         args.addAll(List.of("--", url));
         return new ProcessCommand(args, null, INFO_TIMEOUT);
     }

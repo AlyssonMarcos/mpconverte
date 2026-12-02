@@ -10,8 +10,10 @@ async function request(path, options = {}) {
   return body
 }
 
-export const getVideoInfo = (url) =>
-  request('/videos/info', { method: 'POST', body: JSON.stringify({ url }) })
+export const startLookup = (url) =>
+  request('/videos/lookups', { method: 'POST', body: JSON.stringify({ url }) })
+
+export const getLookup = (id) => request(`/videos/lookups/${id}`)
 
 export const startDownload = (url, format, quality) =>
   request('/downloads', {

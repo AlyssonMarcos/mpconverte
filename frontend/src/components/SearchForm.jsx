@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { LevelMeter } from './LevelMeter'
 
-export function SearchForm({ onSearch, loading, disabled }) {
+export function SearchForm({ onSearch, searching, progress, disabled }) {
   const [url, setUrl] = useState('')
 
   function handleSubmit(event) {
@@ -24,12 +25,20 @@ export function SearchForm({ onSearch, loading, disabled }) {
           placeholder="https://www.youtube.com/watch?v=…"
           value={url}
           onChange={(event) => setUrl(event.target.value)}
+          readOnly={searching}
           required
         />
-        <button className="button button--ink" type="submit" disabled={loading || disabled}>
-          {loading ? 'Buscando…' : 'Buscar vídeo'}
+        <button className="button button--ink" type="submit" disabled={searching || disabled}>
+          Buscar vídeo
         </button>
       </div>
+
+      {searching && (
+        <div className="search__progress" aria-live="polite">
+          <LevelMeter progress={progress} label="Andamento da busca" />
+          <p className="search__status">Buscando vídeo {Math.round(progress)}%</p>
+        </div>
+      )}
     </form>
   )
 }

@@ -14,10 +14,13 @@ Site para baixar vídeos do YouTube em **MP4** ou extrair o áudio em **MP3**, u
 Navegador ──► nginx (frontend :80) ──/api──► Spring Boot (:8080) ──► yt-dlp + ffmpeg
 ```
 
-1. `POST /api/videos/info` `{ "url": "..." }` → título, canal, miniatura e duração.
-2. `POST /api/downloads` `{ "url": "...", "format": "MP4" | "MP3", "quality": 720 }` → cria o job.
-3. `GET /api/downloads/{id}` → status (`QUEUED`, `DOWNLOADING`, `PROCESSING`, `DONE`, `ERROR`) e progresso.
-4. `GET /api/downloads/{id}/file` → entrega o arquivo. Ele é apagado após `FILE_TTL` (padrão 30 min).
+1. `POST /api/videos/lookups` `{ "url": "..." }` → inicia a busca do vídeo.
+2. `GET /api/videos/lookups/{id}` → status (`RUNNING`, `DONE`, `ERROR`), progresso em % e, quando
+   pronto, título, canal, miniatura e duração. O progresso vem das etapas do yt-dlp
+   (página, player, desafio do YouTube, formatos).
+3. `POST /api/downloads` `{ "url": "...", "format": "MP4" | "MP3", "quality": 720 }` → cria o job.
+4. `GET /api/downloads/{id}` → status (`QUEUED`, `DOWNLOADING`, `PROCESSING`, `DONE`, `ERROR`) e progresso.
+5. `GET /api/downloads/{id}/file` → entrega o arquivo. Ele é apagado após `FILE_TTL` (padrão 30 min).
 
 Só são aceitos links do YouTube (`youtube.com`, `youtu.be`, `youtube-nocookie.com`). Isso impede
 que o servidor seja usado para acessar outros sites ou a rede interna.

@@ -1,4 +1,6 @@
-export const POLL_INTERVAL_MS = 1000
+export const DOWNLOAD_POLL_INTERVAL_MS = 1000
+// A busca leva poucos segundos: consultar mais vezes deixa a barra mais fluida.
+export const LOOKUP_POLL_INTERVAL_MS = 300
 
 export const FORMATS = [
   { value: 'MP4', label: 'Vídeo MP4' },

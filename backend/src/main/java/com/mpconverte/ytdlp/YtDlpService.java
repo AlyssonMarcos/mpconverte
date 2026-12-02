@@ -1,11 +1,11 @@
 package com.mpconverte.ytdlp;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.function.DoubleConsumer;
+import java.util.function.IntConsumer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,15 +31,24 @@ public class YtDlpService {
         this.runner = runner;
     }
 
-    public VideoInfo fetchInfo(String url) {
-        List<String> lines = new ArrayList<>();
-        int exitCode = runner.run(commands.info(url), lines::add);
-        if (exitCode != 0 || lines.size() < YtDlpCommands.INFO_FIELDS.size()) {
-            log.warn("yt-dlp falhou ao obter info (exit={}): {}", exitCode, String.join(" | ", lines));
+    /** Consulta o vídeo, informando o percentual da busca por etapa. Bloqueia até terminar. */
+    public VideoInfo fetchInfo(String url, IntConsumer onProgress) {
+        Deque<String> fieldLines = new ConcurrentLinkedDeque<>();
+        Deque<String> lastLines = new ConcurrentLinkedDeque<>();
+        int exitCode = runner.run(commands.info(url), line -> {
+            if (YtDlpOutput.isInfoField(line)) {
+                fieldLines.addLast(line);
+            } else {
+                YtDlpOutput.infoStagePercent(line).ifPresent(onProgress);
+                keepLast(lastLines, line);
+            }
+        });
+        if (exitCode != 0 || fieldLines.size() != YtDlpCommands.INFO_FIELDS.size()) {
+            log.warn("yt-dlp falhou ao obter info (exit={}):\n{}", exitCode, String.join("\n", lastLines));
             throw new ApiException(HttpStatus.BAD_GATEWAY,
                     "Não encontramos esse vídeo. Confira se o link está certo e se o vídeo é público");
         }
-        return YtDlpOutput.parseInfo(lines);
+        return YtDlpOutput.parseInfo(List.copyOf(fieldLines));
     }
 
     /** Baixa para {@code outputDir}, informando o percentual. Bloqueia até terminar. */

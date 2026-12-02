@@ -20,36 +20,27 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mpconverte.api.dto.DownloadRequest;
-import com.mpconverte.api.dto.InfoRequest;
 import com.mpconverte.api.dto.JobResponse;
 import com.mpconverte.download.DownloadService;
 import com.mpconverte.media.MediaRequest;
 import com.mpconverte.ytdlp.UrlValidator;
-import com.mpconverte.ytdlp.VideoInfo;
-import com.mpconverte.ytdlp.YtDlpService;
 
 import jakarta.validation.Valid;
 
+/** Downloads: inicia, consulta o andamento e entrega o arquivo. */
 @RestController
-@RequestMapping("/api")
-public class VideoController {
+@RequestMapping("/api/downloads")
+public class DownloadController {
 
     private final UrlValidator urlValidator;
-    private final YtDlpService ytDlp;
     private final DownloadService downloads;
 
-    public VideoController(UrlValidator urlValidator, YtDlpService ytDlp, DownloadService downloads) {
+    public DownloadController(UrlValidator urlValidator, DownloadService downloads) {
         this.urlValidator = urlValidator;
-        this.ytDlp = ytDlp;
         this.downloads = downloads;
     }
 
-    @PostMapping("/videos/info")
-    public VideoInfo getVideoInfo(@Valid @RequestBody InfoRequest request) {
-        return ytDlp.fetchInfo(urlValidator.validate(request.url()));
-    }
-
-    @PostMapping("/downloads")
+    @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
     public JobResponse startDownload(@Valid @RequestBody DownloadRequest request) {
         MediaRequest media = new MediaRequest(
@@ -57,12 +48,12 @@ public class VideoController {
         return JobResponse.from(downloads.start(media));
     }
 
-    @GetMapping("/downloads/{id}")
+    @GetMapping("/{id}")
     public JobResponse getDownloadStatus(@PathVariable String id) {
         return JobResponse.from(downloads.get(id));
     }
 
-    @GetMapping("/downloads/{id}/file")
+    @GetMapping("/{id}/file")
     public ResponseEntity<Resource> getDownloadFile(@PathVariable String id) {
         return asAttachment(downloads.getReadyFile(id));
     }

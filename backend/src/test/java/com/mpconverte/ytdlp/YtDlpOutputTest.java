@@ -23,19 +23,39 @@ class YtDlpOutputTest {
     }
 
     @Test
-    void lerInfoIgnoraAvisosAntesDosCampos() {
+    void lerInfoUsaSoAsLinhasComPrefixo() {
+        String p = YtDlpOutput.INFO_PREFIX;
         VideoInfo info = YtDlpOutput.parseInfo(List.of(
-                "WARNING: algo", "abc123", "Título", "Canal", "https://img/thumb.jpg", "19.6"));
+                p + "abc123", p + "Título", p + "Canal", p + "https://img/thumb.jpg", p + "19.6"));
 
         assertThat(info).isEqualTo(new VideoInfo("abc123", "Título", "Canal", "https://img/thumb.jpg", 20L));
     }
 
     @Test
     void camposAusentesViramNulos() {
-        VideoInfo info = YtDlpOutput.parseInfo(List.of("abc123", "Título", "NA", "", "NA"));
+        String p = YtDlpOutput.INFO_PREFIX;
+        VideoInfo info = YtDlpOutput.parseInfo(List.of(p + "abc123", p + "Título", p + "NA", p, p + "NA"));
 
         assertThat(info.uploader()).isNull();
         assertThat(info.thumbnail()).isNull();
         assertThat(info.durationSeconds()).isNull();
+    }
+
+    @Test
+    void etapasDaBuscaAvancamOPercentual() {
+        assertThat(YtDlpOutput.infoStagePercent("[youtube] Extracting URL: https://youtu.be/x")).hasValue(10);
+        assertThat(YtDlpOutput.infoStagePercent("[youtube] x: Downloading webpage")).hasValue(20);
+        assertThat(YtDlpOutput.infoStagePercent("[youtube] x: Downloading tv player API JSON")).hasValue(35);
+        assertThat(YtDlpOutput.infoStagePercent("[youtube] x: Downloading player 21c1f4b5-tv")).hasValue(50);
+        assertThat(YtDlpOutput.infoStagePercent("[youtube] [jsc:deno] Solving JS challenges using deno")).hasValue(65);
+        assertThat(YtDlpOutput.infoStagePercent("[youtube] x: Downloading m3u8 information")).hasValue(80);
+        assertThat(YtDlpOutput.infoStagePercent("[info] x: Downloading 1 format(s): 395+251")).hasValue(95);
+        assertThat(YtDlpOutput.infoStagePercent("WARNING: qualquer coisa")).isEmpty();
+    }
+
+    @Test
+    void separaCamposDasDemaisLinhas() {
+        assertThat(YtDlpOutput.isInfoField(YtDlpOutput.INFO_PREFIX + "abc")).isTrue();
+        assertThat(YtDlpOutput.isInfoField("[youtube] Extracting URL")).isFalse();
     }
 }

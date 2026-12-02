@@ -4,7 +4,7 @@ import { useDownloadJob } from './hooks/useDownloadJob'
 import { useVideoSearch } from './hooks/useVideoSearch'
 
 export default function App() {
-  const { video, loading, error: searchError, search } = useVideoSearch()
+  const { video, searching, progress, error: searchError, search } = useVideoSearch()
   const download = useDownloadJob()
   const error = searchError || download.error
 
@@ -25,7 +25,12 @@ export default function App() {
         <p className="masthead__lede">Cole um link do YouTube e baixe o vídeo em MP4 ou só o áudio em MP3.</p>
       </header>
 
-      <SearchForm onSearch={handleSearch} loading={loading} disabled={download.inProgress} />
+      <SearchForm
+        onSearch={handleSearch}
+        searching={searching}
+        progress={progress}
+        disabled={download.inProgress}
+      />
 
       {error && (
         <p className="alert" role="alert">

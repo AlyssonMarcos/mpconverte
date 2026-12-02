@@ -39,6 +39,14 @@ class YtDlpCommandsTest {
     }
 
     @Test
+    void buscaMostraAsEtapasEMarcaOsCampos() {
+        List<String> args = commands.info(URL).args();
+
+        assertThat(args).contains("--no-quiet");
+        assertThat(args).containsSequence("--print", YtDlpOutput.INFO_PREFIX + "%(title)s");
+    }
+
+    @Test
     void mp3ExtraiOAudio() {
         ProcessCommand command = commands.download(new MediaRequest(URL, MediaFormat.MP3, null), Path.of("out"));
 
