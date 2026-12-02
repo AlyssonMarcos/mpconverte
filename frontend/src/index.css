@@ -373,12 +373,186 @@ a {
   .button,
   .search__slot,
   .picker__format span,
-  .meter__segment {
+  .meter__segment,
+  .faq__question::after {
     transition: none;
   }
   .meter--active .meter__segment--lit {
     animation: none;
   }
+}
+
+/* ---------- Seções informativas ---------- */
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 3.5rem;
+  margin-top: 2.5rem;
+}
+
+.section__title {
+  margin: 0 0 1.25rem;
+  font-size: 1.5rem;
+  font-weight: 750;
+  font-stretch: 112%;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.section__text {
+  margin: 0;
+  max-width: 40rem;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+
+/* Como funciona: passos numerados (é uma sequência de verdade) */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-top: 1rem;
+  border-top: 2px solid var(--border);
+}
+
+.steps__number {
+  font-size: 2rem;
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 1;
+  color: var(--accent-fill);
+  font-variant-numeric: tabular-nums;
+}
+
+.steps__title {
+  margin: 0.35rem 0 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.steps__text {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  text-wrap: pretty;
+}
+
+/* Formatos: tabela */
+.formats {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
+
+.formats__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.formats__table th,
+.formats__table td {
+  padding: 0.85rem 1rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+.formats__table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.formats__table thead th {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface);
+}
+
+.formats__table tbody th {
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.formats__table td {
+  color: var(--text-muted);
+}
+
+.formats__table td:nth-child(2) {
+  white-space: nowrap;
+  color: var(--text);
+}
+
+/* Perguntas frequentes: acordeão nativo */
+.faq {
+  border-top: 1px solid var(--border);
+}
+
+.faq__item {
+  border-bottom: 1px solid var(--border);
+}
+
+.faq__question {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0.25rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq__question::-webkit-details-marker {
+  display: none;
+}
+
+.faq__question::after {
+  content: '+';
+  flex-shrink: 0;
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--text-muted);
+  transition: transform 150ms ease;
+}
+
+.faq__item[open] .faq__question::after {
+  transform: rotate(45deg);
+  color: var(--accent-fill);
+}
+
+.faq__question:hover {
+  color: #fff;
+}
+
+.faq__answer {
+  margin: 0;
+  padding: 0 0.25rem 1.1rem;
+  max-width: 40rem;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+
+.section--note {
+  padding: 1.25rem 1.25rem 1.4rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
+
+.section--note .section__title {
+  margin-bottom: 0.6rem;
+  font-size: 1.125rem;
 }
 
 /* ---------- Rodapé ---------- */
@@ -398,5 +572,49 @@ a {
   }
   .panel__header {
     grid-template-columns: 1fr;
+  }
+  .steps {
+    grid-template-columns: 1fr;
+  }
+  /* Tabela vira blocos empilhados: 3 colunas não cabem no celular. */
+  .formats__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .formats__table tbody,
+  .formats__table tr,
+  .formats__table th,
+  .formats__table td {
+    display: block;
+  }
+  .formats__table tr {
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .formats__table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .formats__table th,
+  .formats__table td {
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+  .formats__table tbody th {
+    margin-bottom: 0.5rem;
+    white-space: normal;
+  }
+  .formats__table td + td {
+    margin-top: 0.5rem;
+  }
+  .formats__table td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--placeholder);
   }
 }

@@ -1,3 +1,4 @@
+import { InfoSections } from './components/InfoSections'
 import { SearchForm } from './components/SearchForm'
 import { VideoPanel } from './components/VideoPanel'
 import { useDownloadJob } from './hooks/useDownloadJob'
@@ -42,9 +43,14 @@ export default function App() {
         <VideoPanel key={video.url} info={video.info} download={download} onDownload={handleDownload} />
       )}
 
+      <InfoSections />
+
       <footer className="footnote">
-        Baixe apenas conteúdo que você tem direito de usar. Os direitos autorais e os termos do YouTube
-        continuam valendo.
+        MP Converte usa o{' '}
+        <a href="https://github.com/yt-dlp/yt-dlp" target="_blank" rel="noreferrer">
+          yt-dlp
+        </a>
+        , software livre de código aberto. Não temos ligação com o YouTube nem com o Google.
       </footer>
     </main>
   )
