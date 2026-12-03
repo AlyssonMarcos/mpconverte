@@ -1,7 +1,8 @@
 #!/bin/sh
-# Roda no servidor, chamado pelo GitHub Actions a cada push (.github/workflows/deploy-teste.yml):
-# se o ramo atual tiver commit novo no GitHub, baixa e sobe os containers de novo.
-# Sem commit novo, sai sem fazer nada. Tambem pode ser rodado na mao.
+# Roda no servidor (cron, a cada minuto): se o ramo atual tiver commit novo no GitHub,
+# baixa e sobe os containers de novo. Sem commit novo, sai sem fazer nada.
+#
+#   * * * * * flock -n /tmp/mpc-deploy.lock /opt/mpconverte/scripts/auto-deploy.sh >> /var/log/mpc-deploy.log 2>&1
 set -e
 cd "$(dirname "$0")/.."
 
