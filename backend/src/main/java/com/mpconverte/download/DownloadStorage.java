@@ -42,6 +42,11 @@ public class DownloadStorage {
         }
     }
 
+    /** Espaço livre no disco dos downloads. */
+    public long usableSpace() throws IOException {
+        return Files.getFileStore(root).getUsableSpace();
+    }
+
     public void delete(String jobId) {
         deleteRecursively(jobDir(jobId));
     }

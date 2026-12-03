@@ -26,6 +26,8 @@ services:
     build: ./frontend
     image: mp-converte-frontend:latest
     restart: unless-stopped
+    environment:
+      NOINDEX: ${NOINDEX:-false}
     ports:
       - "${APP_PORT:-80}:80"
     depends_on:

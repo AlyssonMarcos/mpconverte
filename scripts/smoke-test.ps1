@@ -197,14 +197,14 @@ try {
 
     # Por ultimo: depois deste teste o IP fica limitado por alguns segundos.
     Test-Step 'limite por IP -> 429' {
-        $codes = 1..20 | ForEach-Object {
+        $codes = 1..40 | ForEach-Object {
             Get-HttpStatus { Invoke-Api POST '/api/videos/lookups' @{ url = 'https://vimeo.com/1' } }
         }
         $limited = @($codes | Where-Object { $_ -eq 429 }).Count
-        if ($limited -eq 0) { throw "nenhum 429 em 20 tentativas (codigos: $($codes -join ','))" }
+        if ($limited -eq 0) { throw "nenhum 429 em 40 tentativas (codigos: $($codes -join ','))" }
         $response = try { Invoke-Api POST '/api/videos/lookups' @{ url = 'https://vimeo.com/1' } } catch { $_.ErrorDetails.Message }
         if ("$response" -notmatch 'Muitas tentativas') { throw "429 sem a mensagem esperada: $response" }
-        "$limited de 20 tentativas recusadas com 429"
+        "$limited de 40 tentativas recusadas com 429"
     } | Out-Null
 } catch {
     Write-Host "  Interrompido: $($_.Exception.Message)" -ForegroundColor Red

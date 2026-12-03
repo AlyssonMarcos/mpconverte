@@ -48,6 +48,7 @@ public class DownloadService {
     }
 
     public DownloadJob start(MediaRequest request) {
+        ensureDiskSpace();
         DownloadJob job = new DownloadJob(request);
         jobs.put(job.getId(), job);
         try {
@@ -103,6 +104,8 @@ public class DownloadService {
     }
 
     private Path download(DownloadJob job) throws IOException {
+        // De novo aqui: enquanto o job esperava na fila, outros downloads podem ter ocupado o disco.
+        ensureDiskSpace();
         Path dir = storage.createJobDir(job.getId());
         job.markDownloading();
         DownloadResult result = ytDlp.download(job.getRequest(), dir, job::reportProgress);
@@ -113,6 +116,26 @@ public class DownloadService {
         }
         return storage.findOutput(job.getId())
                 .orElseThrow(() -> new IllegalStateException("yt-dlp terminou sem gerar arquivo"));
+    }
+
+    /**
+     * Só aceita um download se couber um arquivo do tamanho máximo. Assim o disco não
+     * enche no meio de um download, o que derrubaria todos os que estão em andamento.
+     * O espaço volta sozinho conforme os arquivos expiram (FILE_TTL).
+     */
+    private void ensureDiskSpace() {
+        long usable;
+        try {
+            usable = storage.usableSpace();
+        } catch (IOException e) {
+            log.warn("Não foi possível ler o espaço livre do disco", e);
+            return;
+        }
+        if (usable < props.maxFileSize().toBytes()) {
+            log.warn("Disco quase cheio ({} bytes livres): download recusado", usable);
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "O servidor está ocupado agora. Tente de novo em alguns minutos");
+        }
     }
 
     private void failAndCleanUp(DownloadJob job, String message) {

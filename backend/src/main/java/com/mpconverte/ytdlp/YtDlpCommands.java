@@ -29,6 +29,7 @@ public class YtDlpCommands {
             // Lista de formatos em JSON, só com o necessário para montar as qualidades.
             "%(formats.:.{width,height,vcodec,acodec,ext,filesize,filesize_approx})j");
     private static final Duration INFO_TIMEOUT = Duration.ofSeconds(60);
+    private static final Duration UPDATE_TIMEOUT = Duration.ofMinutes(2);
     /** --no-playlist só vale para vídeo dentro de playlist; link de playlist/canal puro baixaria tudo. */
     private static final List<String> SINGLE_VIDEO = List.of("--no-playlist", "--playlist-items", "1");
     private static final List<String> MP3_OPTIONS =
@@ -50,6 +51,11 @@ public class YtDlpCommands {
         INFO_FIELDS.forEach(field -> args.addAll(List.of("--print", YtDlpOutput.INFO_PREFIX + field)));
         args.addAll(List.of("--", url));
         return new ProcessCommand(args, null, INFO_TIMEOUT);
+    }
+
+    /** Atualiza o próprio yt-dlp para a versão mais nova. */
+    public ProcessCommand update() {
+        return new ProcessCommand(List.of(props.ytdlpBinary(), "-U"), null, UPDATE_TIMEOUT);
     }
 
     public ProcessCommand download(MediaRequest request, Path outputDir) {

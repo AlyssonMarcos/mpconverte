@@ -23,6 +23,8 @@ app:
   download-dir: ${DOWNLOAD_DIR:${java.io.tmpdir}/mp-converte}
   # Quantos downloads simultaneos o servidor executa
   max-concurrent-downloads: ${MAX_CONCURRENT_DOWNLOADS:3}
+  # Quando atualizar o yt-dlp (cron do Spring, horario de Brasilia). So roda com YTDLP_AUTO_UPDATE=true.
+  ytdlp-update-cron: ${YTDLP_UPDATE_CRON:0 0 4 * * *}
   # Tempo maximo de um download antes de ser cancelado
   download-timeout: ${DOWNLOAD_TIMEOUT:30m}
   # Tempo que o arquivo fica disponivel antes de ser apagado
