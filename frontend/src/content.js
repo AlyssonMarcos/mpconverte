@@ -2,9 +2,10 @@
 // estático de cada página: metas, conteúdo visível e JSON-LD. Assim as perguntas frequentes
 // visíveis e as do JSON-LD saem sempre iguais.
 //
-// Mantenha em sincronia com a configuração do servidor: FILE_TTL (padrão 30 min),
-// MAX_VIDEO_DURATION (3h), MAX_FILE_SIZE (4 GB) e o limite de tentativas do nginx
-// (10 buscas/downloads por minuto).
+// Mantenha em sincronia com a configuração do servidor. Por decisão do dono, os limites
+// FILE_TTL, MAX_VIDEO_DURATION e MAX_FILE_SIZE não são citados no site (nem duração máxima,
+// nem tamanho máximo, nem quanto tempo o arquivo fica no servidor). O limite de tentativas
+// do nginx (10 buscas/downloads por minuto) continua citado no FAQ.
 //
 // Formato das seções: { title, content: [...] }. Cada item de content é um parágrafo (texto)
 // ou um bloco: { list: [textos] }, { steps: [{ title, text }] } ou
@@ -78,16 +79,6 @@ export const FAQ = [
       'Sim. Como os Shorts são verticais, a qualidade aparece pelo lado menor da imagem: um vídeo de 1080 × 1920 aparece como 1080p.',
   },
   {
-    question: 'Existe limite de duração ou de tamanho?',
-    answer:
-      'Sim. Vídeos de até 3 horas podem ser baixados, e cada arquivo pode ter até 4 GB. Qualidades que passam desse tamanho não aparecem na lista. Transmissões ao vivo só podem ser baixadas depois que terminam.',
-  },
-  {
-    question: 'Por quanto tempo o arquivo fica disponível?',
-    answer:
-      'Cerca de 30 minutos depois de pronto. Nesse período você pode usar "Baixar o arquivo de novo". Depois disso ele é apagado do servidor e nada fica guardado.',
-  },
-  {
     question: 'Por que o download falhou?',
     answer:
       'Vídeos privados, com restrição de idade, ao vivo ou bloqueados na região do servidor não podem ser baixados. Confira se o vídeo abre normalmente sem login e tente de novo.',
@@ -135,7 +126,7 @@ export const PAGES = [
     path: '/converter-youtube-para-mp3/',
     title: 'Converter vídeo do YouTube para MP3 | MP Converte',
     description:
-      'Extraia o áudio de vídeos do YouTube em MP3, na melhor qualidade disponível. Bom para aulas, podcasts e entrevistas de até 3 horas.',
+      'Extraia o áudio de vídeos do YouTube em MP3, na melhor qualidade disponível. Bom para aulas, podcasts e entrevistas em qualquer lugar.',
     heading: 'Converter vídeo do YouTube para MP3',
     lede: 'Cole o link e leve só o áudio, em MP3, para ouvir aulas, podcasts e entrevistas em qualquer lugar.',
     format: 'MP3',
@@ -189,7 +180,7 @@ export const PAGES = [
         title: 'Quanto tempo demora',
         content: [
           'São duas etapas, e as duas aparecem na barra de andamento: primeiro "Baixando", depois "Convertendo para MP3". Quanto mais longo o vídeo, mais tempo leva: um vídeo curto fica pronto rápido, uma aula longa demora mais.',
-          'Dá para converter vídeos de até 3 horas. Transmissões ao vivo só podem ser convertidas depois que terminam.',
+          'Transmissões ao vivo só podem ser convertidas depois que terminam.',
         ],
       },
     ],
@@ -200,11 +191,6 @@ export const PAGES = [
           'Com a melhor qualidade disponível. O áudio sai da melhor faixa que o YouTube oferece para aquele vídeo e é convertido com a configuração de maior qualidade. Ele não fica melhor que o som original do vídeo.',
       },
       {
-        question: 'Dá para converter uma aula ou um podcast longo?',
-        answer:
-          'Sim, desde que o vídeo tenha até 3 horas. Vídeos mais longos são recusados, e transmissões ao vivo só podem ser convertidas depois que terminam.',
-      },
-      {
         question: 'Posso converter uma playlist inteira para MP3?',
         answer:
           'Não. Se você colar o link de uma playlist ou de um canal, só o primeiro vídeo é usado. Para converter outros, cole o link de cada vídeo.',
@@ -212,7 +198,7 @@ export const PAGES = [
       {
         question: 'Onde o MP3 fica salvo?',
         answer:
-          'Na pasta de downloads do seu navegador. O arquivo fica disponível no servidor por cerca de 30 minutos, e nesse período você pode usar "Baixar o arquivo de novo". Depois disso ele é apagado.',
+          'Na pasta de downloads do seu navegador. Logo depois do download, você ainda pode usar "Baixar o arquivo de novo". Pouco tempo depois, o arquivo é apagado do servidor.',
       },
     ],
   },
@@ -271,11 +257,6 @@ export const PAGES = [
       },
       QUALITIES_MISSING,
       SIZE_ESTIMATE,
-      {
-        question: 'Existe limite de tamanho?',
-        answer:
-          'Sim. Cada arquivo pode ter até 4 GB, e qualidades que passam disso não aparecem na lista. Os vídeos podem ter até 3 horas.',
-      },
     ],
   },
   {
@@ -386,7 +367,6 @@ export const PAGES = [
         title: 'Tamanho dos arquivos',
         content: [
           'Cada linha da lista mostra o tamanho aproximado do arquivo, já somando imagem e som. Quanto maior a resolução, maior o arquivo: um vídeo em 4K pode ocupar várias vezes o espaço da versão em 1080p, e o download demora mais.',
-          'Cada arquivo pode ter até 4 GB. Qualidades que passam disso não aparecem na lista, e os vídeos podem ter até 3 horas.',
         ],
       },
       {
@@ -412,11 +392,6 @@ export const PAGES = [
       {
         question: 'Qual a diferença entre HD, Full HD e 4K?',
         answer: 'HD é 720p, Full HD é 1080p e 4K é 2160p. Na lista, essa resolução aparece como 2160p (4K).',
-      },
-      {
-        question: 'Existe limite de tamanho para vídeos em 4K?',
-        answer:
-          'Sim. Cada arquivo pode ter até 4 GB. Qualidades que passam desse tamanho não aparecem na lista; nesse caso, escolha uma resolução menor.',
       },
     ],
   },

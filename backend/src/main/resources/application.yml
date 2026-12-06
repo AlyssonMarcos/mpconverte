@@ -29,8 +29,8 @@ app:
   download-timeout: ${DOWNLOAD_TIMEOUT:30m}
   # Tempo que o arquivo fica disponivel antes de ser apagado
   file-ttl: ${FILE_TTL:30m}
-  # Videos mais longos que isso sao recusados (ex.: 3h, 90m). Transmissoes ao vivo tambem.
-  max-video-duration: ${MAX_VIDEO_DURATION:3h}
+  # Videos mais longos que isso sao recusados (ex.: 1h, 90m). Transmissoes ao vivo tambem.
+  max-video-duration: ${MAX_VIDEO_DURATION:1h}
   # Tamanho maximo de cada arquivo (ex.: 4GB, 500MB). Qualidades maiores somem da lista.
   max-file-size: ${MAX_FILE_SIZE:4GB}
   # Hosts aceitos (o subdominio tambem e aceito, ex.: m.youtube.com)

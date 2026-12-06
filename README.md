@@ -118,7 +118,7 @@ npm run dev                     # http://localhost:5173
 | `MAX_CONCURRENT_DOWNLOADS` | `3`    | Downloads simultâneos                       |
 | `DOWNLOAD_TIMEOUT`         | `30m`  | Tempo máximo por download                   |
 | `FILE_TTL`                 | `30m`  | Tempo até o arquivo ser apagado             |
-| `MAX_VIDEO_DURATION`       | `3h`   | Vídeos mais longos (e lives) são recusados  |
+| `MAX_VIDEO_DURATION`       | `1h`   | Vídeos mais longos (e lives) são recusados  |
 | `MAX_FILE_SIZE`            | `4GB`  | Tamanho máximo por arquivo; qualidades maiores somem da lista |
 | `YTDLP_AUTO_UPDATE`        | `true` | Atualiza o yt-dlp ao iniciar o container    |
 | `YTDLP_VERSION`            | `latest` | Versão do yt-dlp instalada no build       |

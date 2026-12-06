@@ -36,11 +36,13 @@ risco.
    podem ser citados.
 2. **Texto fiel ao produto.** Toda afirmação precisa bater com o comportamento real. Confira em
    `frontend/src/content.js` e na configuração (`backend/src/main/resources/application.yml`,
-   `.env.example`): arquivo disponível por ~30 min (`FILE_TTL`), vídeos de até 3 h
-   (`MAX_VIDEO_DURATION`), até 4 GB por arquivo (`MAX_FILE_SIZE`), playlist usa só o primeiro
-   vídeo, lives só depois de terminar, até 10 buscas/downloads por minuto por pessoa. Não escreva
-   "ilimitado", "sem limites", "o mais rápido do Brasil", "sem anúncios" ou qualquer coisa que
-   você não consiga comprovar no código.
+   `.env.example`): playlist usa só o primeiro vídeo, lives só depois de terminar, até 10
+   buscas/downloads por minuto por pessoa. Os limites de tempo do arquivo no servidor
+   (`FILE_TTL`), duração máxima do vídeo (`MAX_VIDEO_DURATION`) e tamanho máximo do arquivo
+   (`MAX_FILE_SIZE`) existem, mas **não devem ser citados em texto público** (páginas, metas,
+   JSON-LD, FAQ), por decisão do dono: apenas não mencione. Não escreva "ilimitado", "sem
+   limites", "o mais rápido do Brasil", "sem anúncios" ou qualquer coisa que você não consiga
+   comprovar no código.
 3. **Sem se passar pelo YouTube.** Não use logo, cores ou nome do YouTube como se fosse a marca,
    nem frases como "YouTube oficial" ou "parceiro do Google". "Baixar vídeos do YouTube" como
    descrição do serviço é aceitável. O site já diz que não tem ligação com YouTube nem Google;
