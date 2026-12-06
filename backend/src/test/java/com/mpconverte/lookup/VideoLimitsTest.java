@@ -22,7 +22,7 @@ class VideoLimitsTest {
             Duration.ofMinutes(90), DataSize.ofMegabytes(100)));
 
     private static VideoInfo video(Long seconds, VideoQuality... qualities) {
-        return new VideoInfo("abc", "Título", "Canal", null, seconds, List.of(qualities));
+        return new VideoInfo("abc", "Título", "Canal", null, seconds, List.of(qualities), false);
     }
 
     @Test
@@ -43,9 +43,14 @@ class VideoLimitsTest {
 
     @Test
     void recusaTransmissaoAoVivo() {
-        assertThatThrownBy(() -> limits.apply(video(null)))
+        assertThatThrownBy(() -> limits.apply(new VideoInfo("abc", "Título", null, null, null, List.of(), true)))
                 .isInstanceOf(ApiException.class)
                 .hasMessageContaining("ao vivo");
+    }
+
+    @Test
+    void aceitaVideoSemDuracaoQueNaoEAoVivo() {
+        assertThat(limits.apply(video(null)).durationSeconds()).isNull();
     }
 
     @Test

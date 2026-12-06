@@ -69,4 +69,31 @@ class VideoQualitiesTest {
         assertThat(VideoQualities.fromJson(json)).containsExactly(new VideoQuality(720, 720, 4_300L));
         assertThat(VideoQualities.fromJson("NA")).isEmpty();
     }
+
+    /** Saída real de um vídeo público do Facebook: formatos sd/hd sem altura, codec nem tamanho. */
+    @Test
+    void facebookSemAlturaFicaSemListaEODownloadUsaOMelhor() {
+        assertThat(VideoQualities.fromJson("[{\"ext\": \"mp4\"}, {\"ext\": \"mp4\"}]")).isEmpty();
+    }
+
+    /** Saída real de um Reel público do Instagram (resumida): progressivos sem altura e DASH só vídeo. */
+    @Test
+    void instagramUsaOsFormatosDashComAlturaESemTamanho() {
+        String json = "[{\"acodec\": \"none\", \"ext\": \"mp4\"},"
+                + " {\"width\": 472, \"height\": 840, \"vcodec\": \"avc1.64001F\", \"acodec\": \"none\", \"ext\": \"mp4\"},"
+                + " {\"width\": 720, \"height\": 1280, \"vcodec\": \"avc1.64001F\", \"acodec\": \"none\", \"ext\": \"mp4\"},"
+                + " {\"width\": 720, \"height\": 1280, \"vcodec\": \"avc1.64001F\", \"acodec\": \"none\", \"ext\": \"mp4\"}]";
+
+        assertThat(VideoQualities.fromJson(json)).containsExactly(
+                new VideoQuality(720, 1280, null),
+                new VideoQuality(472, 840, null));
+    }
+
+    @Test
+    void formatoComAudioJuntoECodecDesconhecidoEntraNaLista() {
+        String json = "[{\"width\": 640, \"height\": 360, \"acodec\": \"mp4a.40.2\", \"ext\": \"mp4\","
+                + " \"filesize_approx\": 2000}]";
+
+        assertThat(VideoQualities.fromJson(json)).containsExactly(new VideoQuality(360, 360, 2_000L));
+    }
 }

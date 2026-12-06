@@ -30,7 +30,8 @@ final class VideoQualities {
             @JsonProperty("filesize_approx") Long filesizeApprox) {
 
         boolean isVideo() {
-            return height != null && vcodec != null && !NO_CODEC.equals(vcodec);
+            // Codec ausente (null) é desconhecido, não "sem vídeo": alguns sites não informam.
+            return height != null && !NO_CODEC.equals(vcodec);
         }
 
         boolean isAudioOnly() {

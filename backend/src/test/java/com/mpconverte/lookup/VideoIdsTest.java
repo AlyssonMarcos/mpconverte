@@ -25,7 +25,11 @@ class VideoIdsTest {
     @ValueSource(strings = {
             "https://www.youtube.com/playlist?list=PLxyz",
             "https://www.youtube.com/@canal",
-            "https://www.youtube.com/watch?v=curto"
+            "https://www.youtube.com/watch?v=curto",
+            "https://www.facebook.com/share/v/jNQXAC9IVRw/",
+            "https://www.facebook.com/watch/?v=12345678901",
+            "https://youtube.com:x@facebook.com/watch?v=jNQXAC9IVRw",
+            "https://www.instagram.com/reel/Chunk8-jurw/"
     })
     void linksSemVideoNaoTemId(String url) {
         assertThat(VideoIds.fromUrl(url)).isEmpty();

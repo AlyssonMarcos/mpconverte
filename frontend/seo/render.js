@@ -122,6 +122,15 @@ function renderBlock(block) {
   if (typeof block === 'string') return `<p class="section__text">${esc(block)}</p>`
   if (block.steps) return renderSteps(block.steps)
   if (block.table) return renderTable(block.table)
+  if (block.links) {
+    const pages = block.links.map((path) => {
+      const target = PAGES.find((other) => other.path === path)
+      if (!target) throw new Error(`Link para página que não existe: ${path}`)
+      return target
+    })
+    return `<ul class="related">${relatedItems(pages)}
+        </ul>`
+  }
   if (block.list) {
     const items = block.list.map((item) => `\n          <li>${esc(item)}</li>`).join('')
     return `<ul class="section__list">${items}\n        </ul>`
@@ -156,8 +165,8 @@ function renderFaq(faq) {
       </section>`
 }
 
-function renderRelated(page) {
-  const items = PAGES.filter((other) => other !== page)
+const relatedItems = (pages) =>
+  pages
     .map(
       (other) => `
           <li class="related__item">
@@ -166,6 +175,9 @@ function renderRelated(page) {
           </li>`,
     )
     .join('')
+
+function renderRelated(page) {
+  const items = relatedItems(PAGES.filter((other) => other !== page))
   return `
       <nav class="section" aria-labelledby="related-title">
         <h2 id="related-title" class="section__title">Outras formas de usar</h2>
@@ -182,6 +194,46 @@ function renderResponsibleUse() {
       </section>`
 }
 
+// Ícones de linha, na cor do texto do site: indicam compatibilidade, não são a marca do site.
+const svg = (inner) =>
+  `<svg class="platforms__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${inner}</svg>`
+
+const PLATFORMS = [
+  {
+    id: 'youtube',
+    name: 'YouTube',
+    icon: svg('<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>'),
+  },
+  {
+    id: 'facebook',
+    name: 'Facebook',
+    icon: svg('<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>'),
+  },
+  {
+    id: 'instagram',
+    name: 'Instagram',
+    icon: svg('<rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>'),
+  },
+]
+
+/** Faixa "Funciona com" na home e nas páginas de plataforma, com link para cada uma. */
+function renderPlatforms(page) {
+  if (!page.isBrandHeading && !page.platform) return ''
+  const items = PLATFORMS.map((platform) => {
+    const target = PAGES.find((other) => other.platform === platform.id)
+    if (!target) throw new Error(`Falta a página da plataforma ${platform.id} em src/content.js`)
+    const current = page === target ? ' aria-current="page"' : ''
+    return `
+            <li><a class="platforms__link" href="${esc(target.path)}"${current}>${platform.icon}${esc(platform.name)}</a></li>`
+  }).join('')
+  return `
+        <nav class="platforms" aria-labelledby="platforms-title">
+          <span id="platforms-title" class="platforms__label">Funciona com</span>
+          <ul class="platforms__list">${items}
+          </ul>
+        </nav>`
+}
+
 /**
  * Mesma marcação do SearchForm: o campo já aparece antes do JavaScript e, quando o React
  * assume o #root, nada muda de lugar na tela (sem salto de layout).
@@ -191,7 +243,7 @@ function renderToolPlaceholder(page) {
       <form class="search">
         <label class="search__label" for="video-url">Link do vídeo</label>
         <div class="search__slot">
-          <input id="video-url" class="search__input" type="url" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…" required />
+          <input id="video-url" class="search__input" type="url" inputmode="url" autocomplete="off" placeholder="https://…" required />
           <button class="button button--primary" type="submit">Buscar vídeo</button>
         </div>
       </form>
@@ -207,7 +259,7 @@ export function renderBody(page) {
   return `<main class="page">
       <header class="masthead">
         ${home}<h1 class="${headingClass}">${esc(page.heading)}</h1>
-        <p class="masthead__lede">${esc(page.lede)}</p>
+        <p class="masthead__lede">${esc(page.lede)}</p>${renderPlatforms(page)}
       </header>
 
       ${renderToolPlaceholder(page)}

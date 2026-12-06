@@ -27,7 +27,8 @@ public class YtDlpCommands {
             "%(thumbnail)s",
             "%(duration)s",
             // Lista de formatos em JSON, só com o necessário para montar as qualidades.
-            "%(formats.:.{width,height,vcodec,acodec,ext,filesize,filesize_approx})j");
+            "%(formats.:.{width,height,vcodec,acodec,ext,filesize,filesize_approx})j",
+            "%(live_status)s");
     private static final Duration INFO_TIMEOUT = Duration.ofSeconds(60);
     private static final Duration UPDATE_TIMEOUT = Duration.ofMinutes(2);
     /** --no-playlist só vale para vídeo dentro de playlist; link de playlist/canal puro baixaria tudo. */
@@ -76,11 +77,12 @@ public class YtDlpCommands {
     /**
      * Repete no download os limites que a busca já aplica, para valerem mesmo se alguém
      * chamar a API direto. Quando um limite barra o vídeo, o yt-dlp sai com código 0 sem
-     * gerar arquivo; {@link YtDlpOutput#rejectionMessage} reconhece a mensagem.
+     * gerar arquivo; {@link YtDlpOutput#rejectionMessage} reconhece a mensagem. O "?" deixa
+     * passar vídeo sem duração informada (Instagram); o limite de tamanho continua valendo.
      */
     private List<String> limitOptions() {
         return List.of(
-                "--match-filters", "!is_live & duration <= " + props.maxVideoDuration().toSeconds(),
+                "--match-filters", "!is_live & duration <=? " + props.maxVideoDuration().toSeconds(),
                 "--max-filesize", String.valueOf(props.maxFileSize().toBytes()));
     }
 

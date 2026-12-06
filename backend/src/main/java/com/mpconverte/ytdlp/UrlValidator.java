@@ -57,6 +57,6 @@ public class UrlValidator {
     }
 
     private static ApiException invalidUrl() {
-        return new ApiException(HttpStatus.BAD_REQUEST, "Cole um link do YouTube, como https://youtu.be/...");
+        return new ApiException(HttpStatus.BAD_REQUEST, "Cole um link de vídeo do YouTube, Facebook ou Instagram");
     }
 }

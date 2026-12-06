@@ -22,7 +22,7 @@ class VideoLookupTest {
 
     @Test
     void aoTerminarFica100ENaoMudaMais() {
-        VideoInfo info = new VideoInfo("abc", "Título", null, null, 10L, List.of());
+        VideoInfo info = new VideoInfo("abc", "Título", null, null, 10L, List.of(), false);
         lookup.complete(info);
         lookup.reportProgress(20);
 

@@ -8,8 +8,8 @@
 // do nginx (10 buscas/downloads por minuto) continua citado no FAQ.
 //
 // Formato das seções: { title, content: [...] }. Cada item de content é um parágrafo (texto)
-// ou um bloco: { list: [textos] }, { steps: [{ title, text }] } ou
-// { table: [{ format, codec, use }] }.
+// ou um bloco: { list: [textos] }, { steps: [{ title, text }] }, { table: [{ format, codec, use }] }
+// ou { links: [paths] } (links para outras páginas, com o card de cada uma).
 //
 // Página nova: acrescente em PAGES, crie a pasta com o index.html (copie de uma página
 // existente) e inclua a URL em public/sitemap.xml. O build avisa se faltar alguma coisa.
@@ -17,7 +17,7 @@
 export const STEPS = [
   {
     title: 'Cole o link',
-    text: 'Copie o endereço do vídeo no YouTube, pelo navegador ou pelo botão Compartilhar do app, e cole no campo acima.',
+    text: 'Copie o endereço do vídeo no YouTube, no Facebook ou no Instagram, pelo navegador ou pelo botão Compartilhar do app, e cole no campo acima.',
   },
   {
     title: 'Escolha o formato',
@@ -66,6 +66,11 @@ const SIZE_ESTIMATE = {
 }
 
 export const FAQ = [
+  {
+    question: 'De quais sites dá para baixar?',
+    answer:
+      'Do YouTube (vídeos e Shorts), do Facebook e do Instagram (vídeos e Reels públicos). Stories, publicações privadas e qualquer conteúdo que só abre com login não podem ser baixados. No Instagram, algumas publicações não abrem sem login e alguns Reels vêm sem som.',
+  },
   QUALITIES_MISSING,
   AV1_NOT_PLAYING,
   SIZE_ESTIMATE,
@@ -81,7 +86,7 @@ export const FAQ = [
   {
     question: 'Por que o download falhou?',
     answer:
-      'Vídeos privados, com restrição de idade, ao vivo ou bloqueados na região do servidor não podem ser baixados. Confira se o vídeo abre normalmente sem login e tente de novo.',
+      'Vídeos privados, com restrição de idade, ao vivo, que só abrem com login ou bloqueados na região do servidor não podem ser baixados. Confira se o vídeo abre normalmente sem login e tente de novo.',
   },
   {
     question: 'Apareceu "Muitos downloads em andamento" ou "Muitas tentativas seguidas". E agora?',
@@ -92,25 +97,28 @@ export const FAQ = [
 
 export const RESPONSIBLE_USE =
   'Baixe vídeos que são seus, que têm licença livre (como Creative Commons) ou que o autor autorizou. ' +
-  'Baixar conteúdo protegido sem permissão pode violar direitos autorais e os Termos de Serviço do ' +
-  'YouTube. O MP Converte não guarda os arquivos: cada um é apagado do servidor pouco depois do download.'
+  'Baixar conteúdo protegido sem permissão pode violar direitos autorais e os termos de uso do ' +
+  'YouTube, do Facebook e do Instagram. O MP Converte não guarda os arquivos: cada um é apagado do servidor pouco depois do download.'
 
-export const FOOTNOTE = 'O MP Converte não tem ligação com o YouTube nem com o Google.'
+export const FOOTNOTE =
+  'O MP Converte não tem ligação com o YouTube, o Google, o Facebook, o Instagram nem a Meta.'
 
 /**
  * Uma entrada por página. path = URL (com barra no fim) e pasta do index.html.
  * title até ~60 caracteres, description até ~155. format = formato que a ferramenta já
  * mostra selecionado depois da busca. card = como a página aparece em "Outras formas de usar".
+ * platform = página de uma plataforma (youtube, facebook, instagram): ela e a home mostram a
+ * faixa "Funciona com" com os ícones (ver PLATFORMS em seo/render.js).
  */
 export const PAGES = [
   {
     path: '/',
     title: 'MP Converte: baixar vídeo do YouTube em MP4 ou MP3',
     description:
-      'Cole o link e baixe vídeos do YouTube em MP4, até 4K quando o vídeo tiver, ou só o áudio em MP3. Direto no navegador, sem instalar nada.',
+      'Baixe vídeos do YouTube em MP4, até 4K quando o vídeo tiver, ou só o áudio em MP3. Também baixa vídeos e Reels públicos do Facebook e do Instagram.',
     heading: 'MP Converte',
     isBrandHeading: true,
-    lede: 'Cole um link do YouTube e baixe o vídeo em MP4 ou só o áudio em MP3.',
+    lede: 'Cole um link do YouTube, do Facebook ou do Instagram e baixe o vídeo em MP4. Do YouTube e do Facebook, também dá para levar só o áudio em MP3.',
     format: 'MP4',
     card: {
       label: 'Página inicial',
@@ -121,6 +129,73 @@ export const PAGES = [
       { title: 'Formatos e qualidades', content: [{ table: FORMAT_GUIDE }] },
     ],
     faq: FAQ,
+  },
+  {
+    path: '/youtube/',
+    platform: 'youtube',
+    title: 'Baixar do YouTube: MP4, MP3, Shorts e 4K | MP Converte',
+    description:
+      'Tudo para baixar do YouTube: vídeo em MP4 até 4K quando o vídeo tiver, áudio em MP3 e Shorts verticais. Veja o tamanho de cada qualidade antes de baixar.',
+    heading: 'Baixar vídeos do YouTube',
+    lede: 'Vídeos, Shorts e áudio do YouTube num lugar só. Cole o link, veja as qualidades que o vídeo tem e baixe em MP4 ou só o áudio em MP3.',
+    format: 'MP4',
+    card: {
+      label: 'Baixar do YouTube',
+      text: 'Vídeos e Shorts em MP4, até 4K quando o vídeo tiver, ou só o áudio em MP3.',
+    },
+    sections: [
+      {
+        title: 'O que dá para baixar do YouTube',
+        content: [
+          'Com um link do YouTube você escolhe entre o vídeo em MP4, com imagem e som no mesmo arquivo, e só o áudio em MP3. Cada página abaixo explica um caso em detalhe:',
+          {
+            links: [
+              '/baixar-video-youtube-mp4/',
+              '/converter-youtube-para-mp3/',
+              '/baixar-shorts-youtube/',
+              '/baixar-video-youtube-1080p-4k/',
+            ],
+          },
+        ],
+      },
+      {
+        title: 'Links do YouTube que funcionam',
+        content: [
+          {
+            list: [
+              'Vídeos: youtube.com/watch?v=… e youtu.be/…',
+              'Shorts: youtube.com/shorts/…',
+              'Links copiados pelo botão Compartilhar do app, no celular.',
+              'Playlists e canais: só o primeiro vídeo é usado.',
+              'Transmissões ao vivo: só depois que terminam.',
+            ],
+          },
+        ],
+      },
+      {
+        title: 'Quando o vídeo não pode ser baixado',
+        content: [
+          'O MP Converte não pede login. Vídeos privados, com restrição de idade, que só abrem com login ou bloqueados na região do servidor não podem ser baixados.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Preciso instalar algum aplicativo?',
+        answer:
+          'Não. O MP Converte funciona no navegador do celular ou do computador. Cole o link, escolha o formato e o arquivo vai para a pasta de downloads do navegador.',
+      },
+      {
+        question: 'Qual a maior qualidade que dá para baixar?',
+        answer:
+          'A maior que aparece na lista para aquele vídeo, como 4K quando ele tiver. Até 1080p o vídeo vem em H.264, que toca em qualquer aparelho; acima disso, em AV1.',
+      },
+      QUALITIES_MISSING,
+      {
+        question: 'Posso baixar uma playlist inteira?',
+        answer: 'Não. Se você colar o link de uma playlist ou de um canal, só o primeiro vídeo é usado.',
+      },
+    ],
   },
   {
     path: '/converter-youtube-para-mp3/',
@@ -392,6 +467,159 @@ export const PAGES = [
       {
         question: 'Qual a diferença entre HD, Full HD e 4K?',
         answer: 'HD é 720p, Full HD é 1080p e 4K é 2160p. Na lista, essa resolução aparece como 2160p (4K).',
+      },
+    ],
+  },
+  {
+    path: '/facebook/',
+    platform: 'facebook',
+    title: 'Baixar vídeo do Facebook em MP4 ou MP3 | MP Converte',
+    description:
+      'Cole o link de um vídeo ou Reel público do Facebook e baixe em MP4, ou só o áudio em MP3. Direto no navegador do celular ou do computador.',
+    heading: 'Baixar vídeo do Facebook',
+    lede: 'Cole o link de um vídeo ou Reel público do Facebook e salve em MP4, ou só o áudio em MP3, pelo navegador do celular ou do computador.',
+    format: 'MP4',
+    card: {
+      label: 'Baixar do Facebook',
+      text: 'Vídeos e Reels públicos do Facebook em MP4, ou só o áudio em MP3.',
+    },
+    sections: [
+      {
+        title: 'Como baixar um vídeo do Facebook',
+        content: [
+          {
+            steps: [
+              {
+                title: 'Copie o link',
+                text: 'No app ou no site do Facebook, abra o vídeo ou o Reel, toque em Compartilhar e escolha Copiar link.',
+              },
+              {
+                title: 'Busque o vídeo',
+                text: 'Cole o link no campo acima e toque em Buscar vídeo. Aparecem as qualidades que o vídeo tem.',
+              },
+              {
+                title: 'Baixe o arquivo',
+                text: 'Escolha uma qualidade em Vídeo MP4, ou Áudio MP3, e clique em Baixar. O arquivo vai para a pasta de downloads do navegador.',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        title: 'O que dá para baixar do Facebook',
+        content: [
+          'O MP Converte não pede login nem senha. Por isso, funciona só com conteúdo público: o que abre no navegador sem entrar na conta.',
+          {
+            list: [
+              'Vídeos e Reels públicos: sim.',
+              'Transmissões ao vivo: só depois que terminam.',
+              'Stories, vídeos de perfis privados, de grupos fechados e qualquer conteúdo que só aparece com login: não.',
+            ],
+          },
+        ],
+      },
+      {
+        title: 'Converter vídeo do Facebook em MP3',
+        content: [
+          'Quer só o som, como uma palestra, uma entrevista ou uma aula? Depois da busca, escolha Áudio MP3. O arquivo toca em qualquer celular, computador ou som de carro.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Preciso entrar na minha conta do Facebook?',
+        answer:
+          'Não. O MP Converte não pede login nem senha. Por isso, só funciona com vídeos e Reels públicos, que abrem no navegador sem entrar na conta.',
+      },
+      {
+        question: 'Dá para baixar Stories ou vídeos de perfis privados?',
+        answer:
+          'Não. Stories, vídeos de perfis privados, de grupos fechados e qualquer conteúdo que só aparece com login não podem ser baixados.',
+      },
+      {
+        question: 'Por que o download do Facebook falhou?',
+        answer:
+          'O vídeo pode ser privado, ter sido apagado, ter restrição de idade ou de região, ou exigir login. Confira se o link abre numa janela anônima do navegador. Se abrir e mesmo assim falhar, tente de novo mais tarde.',
+      },
+      {
+        question: 'Posso baixar vários vídeos de uma vez?',
+        answer: 'Não. O MP Converte baixa um vídeo por vez. Cole o link de cada vídeo que quiser baixar.',
+      },
+    ],
+  },
+  {
+    path: '/instagram/',
+    platform: 'instagram',
+    title: 'Baixar Reels e vídeos do Instagram em MP4 | MP Converte',
+    description:
+      'Cole o link de um Reel ou vídeo público do Instagram e baixe em MP4 pelo navegador do celular ou do computador. Alguns podem não abrir sem login.',
+    heading: 'Baixar Reels e vídeos do Instagram',
+    lede: 'Cole o link de um Reel ou de um vídeo público do Instagram e salve em MP4, direto pelo navegador. Alguns posts só abrem com login e não podem ser baixados.',
+    format: 'MP4',
+    card: {
+      label: 'Baixar do Instagram',
+      text: 'Reels e vídeos públicos do Instagram em MP4.',
+    },
+    sections: [
+      {
+        title: 'Como copiar o link de um Reel',
+        content: [
+          {
+            steps: [
+              {
+                title: 'Abra o Reel',
+                text: 'No app do Instagram, abra o Reel ou o vídeo e toque no ícone de compartilhar.',
+              },
+              {
+                title: 'Copie o link',
+                text: 'Escolha Copiar link. O endereço costuma ter o formato instagram.com/reel/…',
+              },
+              {
+                title: 'Cole e baixe',
+                text: 'Cole no campo acima, toque em Buscar vídeo, escolha a qualidade em MP4 e clique em Baixar.',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        title: 'O que dá para baixar do Instagram',
+        content: [
+          'O MP Converte não pede login nem senha. Por isso, funciona só com conteúdo público: Reels e vídeos de perfis públicos, que abrem no navegador sem entrar na conta.',
+          'Stories, Destaques, perfis privados e mensagens diretas não podem ser baixados. Às vezes o próprio Instagram só mostra uma publicação para quem está logado; nesses casos, o download também não funciona.',
+        ],
+      },
+      {
+        title: 'Reels na vertical e o som',
+        content: [
+          'O arquivo MP4 mantém a orientação vertical em que o Reel foi publicado, pronto para assistir no celular.',
+          'Sem login, o Instagram às vezes entrega o Reel sem a faixa de áudio. Quando isso acontece, o vídeo baixado fica sem som, e não dá para recuperar o áudio por aqui.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Preciso entrar na minha conta do Instagram?',
+        answer:
+          'Não. O MP Converte não pede login nem senha. Por isso, só funciona com Reels e vídeos de perfis públicos, que abrem no navegador sem entrar na conta.',
+      },
+      {
+        question: 'Dá para baixar Stories, Destaques ou vídeos de perfis privados?',
+        answer: 'Não. Stories, Destaques, perfis privados e mensagens diretas não podem ser baixados.',
+      },
+      {
+        question: 'Por que o download do Instagram falhou?',
+        answer:
+          'O Reel pode ser de um perfil privado, ter sido apagado ou exigir login para abrir. Confira se o link abre numa janela anônima do navegador. Se abrir e mesmo assim falhar, tente de novo mais tarde.',
+      },
+      {
+        question: 'O Reel baixado fica deitado?',
+        answer: 'Não. O arquivo MP4 mantém a orientação vertical em que o Reel foi publicado.',
+      },
+      {
+        question: 'Por que o Reel baixado ficou sem som?',
+        answer:
+          'Sem login, o Instagram às vezes entrega só a imagem do Reel, sem a faixa de áudio. Nesses casos, o arquivo sai sem som e também não há áudio para salvar em MP3.',
       },
     ],
   },

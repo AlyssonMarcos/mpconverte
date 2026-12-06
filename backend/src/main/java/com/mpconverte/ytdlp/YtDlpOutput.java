@@ -15,6 +15,8 @@ final class YtDlpOutput {
     /** Valor que o yt-dlp imprime para campos ausentes. */
     private static final String NOT_AVAILABLE = "NA";
     /** Percentual como " 45.3%". */
+    /** Valores de live_status de transmissão ao vivo, agendada ou recém-encerrada. */
+    private static final List<String> LIVE_STATUSES = List.of("is_live", "is_upcoming", "post_live");
     private static final Pattern PERCENT = Pattern.compile("(\\d+(?:\\.\\d+)?)%");
 
     /**
@@ -53,6 +55,9 @@ final class YtDlpOutput {
         if (line.contains("does not pass filter")) {
             return Optional.of("Este vídeo passa do limite de duração ou é uma transmissão ao vivo");
         }
+        if (line.contains("unable to obtain file audio codec")) {
+            return Optional.of("Este vídeo não tem áudio para extrair");
+        }
         if (line.contains("larger than max-filesize")) {
             return Optional.of("O arquivo nesta qualidade passa do limite de tamanho. Escolha uma qualidade menor");
         }
@@ -82,7 +87,8 @@ final class YtDlpOutput {
                 valueOrNull(fields.get(2)),
                 valueOrNull(fields.get(3)),
                 parseSeconds(fields.get(4)),
-                VideoQualities.fromJson(fields.get(5)));
+                VideoQualities.fromJson(fields.get(5)),
+                LIVE_STATUSES.contains(fields.get(6)));
     }
 
     private static String valueOrNull(String value) {

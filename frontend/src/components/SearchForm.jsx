@@ -22,7 +22,7 @@ export function SearchForm({ onSearch, searching, progress, disabled }) {
           type="url"
           inputMode="url"
           autoComplete="off"
-          placeholder="https://www.youtube.com/watch?v=…"
+          placeholder="https://…"
           value={url}
           onChange={(event) => setUrl(event.target.value)}
           readOnly={searching}

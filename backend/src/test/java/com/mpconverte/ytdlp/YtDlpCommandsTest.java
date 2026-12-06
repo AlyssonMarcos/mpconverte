@@ -81,7 +81,7 @@ class YtDlpCommandsTest {
     void downloadAplicaOsLimitesDeDuracaoETamanho() {
         List<String> args = commands.download(new MediaRequest(URL, MediaFormat.MP4, 720), Path.of("out")).args();
 
-        assertThat(args).containsSequence("--match-filters", "!is_live & duration <= 10800");
+        assertThat(args).containsSequence("--match-filters", "!is_live & duration <=? 10800");
         assertThat(args).containsSequence("--max-filesize", String.valueOf(4L * 1024 * 1024 * 1024));
     }
 }

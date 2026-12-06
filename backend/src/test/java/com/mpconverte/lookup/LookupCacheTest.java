@@ -13,7 +13,7 @@ import com.mpconverte.ytdlp.VideoInfo;
 
 class LookupCacheTest {
 
-    private static final VideoInfo INFO = new VideoInfo("jNQXAC9IVRw", "Me at the zoo", null, null, 19L, List.of());
+    private static final VideoInfo INFO = new VideoInfo("jNQXAC9IVRw", "Me at the zoo", null, null, 19L, List.of(), false);
 
     /** Relógio que o teste pode adiantar. */
     private static final class TestClock extends Clock {

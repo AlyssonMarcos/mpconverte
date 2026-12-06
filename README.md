@@ -1,6 +1,6 @@
 # MP Converte
 
-Site para baixar vídeos do YouTube em **MP4** ou extrair o áudio em **MP3**, usando o
+Site para baixar vídeos do YouTube, Facebook e Instagram em **MP4** ou extrair o áudio em **MP3**, usando o
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) (código aberto).
 
 | Pasta       | Tecnologia                                   |
@@ -25,8 +25,10 @@ Navegador ──► nginx (frontend :80) ──/api──► Spring Boot (:8080)
 4. `GET /api/downloads/{id}` → status (`QUEUED`, `DOWNLOADING`, `PROCESSING`, `DONE`, `ERROR`) e progresso.
 5. `GET /api/downloads/{id}/file` → entrega o arquivo. Ele é apagado após `FILE_TTL` (padrão 30 min).
 
-Só são aceitos links do YouTube (`youtube.com`, `youtu.be`, `youtube-nocookie.com`). Isso impede
-que o servidor seja usado para acessar outros sites ou a rede interna.
+Só são aceitos links do YouTube (`youtube.com`, `youtu.be`, `youtube-nocookie.com`), do Facebook
+(`facebook.com`, `fb.watch`, `fb.com`) e do Instagram (`instagram.com`), sem login. Isso impede
+que o servidor seja usado para acessar outros sites ou a rede interna. Posts do Instagram que só
+abrem com login não podem ser baixados, e alguns chegam sem áudio para quem não está logado.
 
 ## Produção (Docker)
 

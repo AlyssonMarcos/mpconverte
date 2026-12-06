@@ -28,21 +28,34 @@ class YtDlpOutputTest {
         VideoInfo info = YtDlpOutput.parseInfo(List.of(
                 p + "abc123", p + "Título", p + "Canal", p + "https://img/thumb.jpg", p + "19.6",
                 p + "[{\"width\": 320, \"height\": 240, \"vcodec\": \"avc1\", \"acodec\": \"none\","
-                        + " \"ext\": \"mp4\", \"filesize\": 1000}]"));
+                        + " \"ext\": \"mp4\", \"filesize\": 1000}]",
+                p + "not_live"));
 
         assertThat(info).isEqualTo(new VideoInfo("abc123", "Título", "Canal", "https://img/thumb.jpg", 20L,
-                List.of(new VideoQuality(240, 240, 1000L))));
+                List.of(new VideoQuality(240, 240, 1000L)), false));
     }
 
     @Test
     void camposAusentesViramNulos() {
         String p = YtDlpOutput.INFO_PREFIX;
-        VideoInfo info = YtDlpOutput.parseInfo(List.of(p + "abc123", p + "Título", p + "NA", p, p + "NA", p + "NA"));
+        VideoInfo info = YtDlpOutput.parseInfo(List.of(p + "abc123", p + "Título", p + "NA", p, p + "NA", p + "NA", p + "NA"));
 
         assertThat(info.uploader()).isNull();
         assertThat(info.thumbnail()).isNull();
         assertThat(info.durationSeconds()).isNull();
         assertThat(info.qualities()).isEmpty();
+        assertThat(info.live()).isFalse();
+    }
+
+    @Test
+    void transmissaoAoVivoOuAgendadaEMarcadaComoAoVivo() {
+        String p = YtDlpOutput.INFO_PREFIX;
+        for (String status : List.of("is_live", "is_upcoming", "post_live")) {
+            assertThat(YtDlpOutput.parseInfo(List.of(p + "a", p + "T", p, p, p + "NA", p + "NA", p + status)).live())
+                    .isTrue();
+        }
+        assertThat(YtDlpOutput.parseInfo(List.of(p + "a", p + "T", p, p, p + "60", p + "NA", p + "was_live")).live())
+                .isFalse();
     }
 
     @Test
@@ -69,6 +82,8 @@ class YtDlpOutputTest {
                 "[download] Vídeo does not pass filter (!is_live & duration <= 10800), skipping ..")).isPresent();
         assertThat(YtDlpOutput.rejectionMessage(
                 "[download] File is larger than max-filesize (309288 bytes > 100000 bytes). Aborting.")).isPresent();
+        assertThat(YtDlpOutput.rejectionMessage(
+                "ERROR: Postprocessing: WARNING: unable to obtain file audio codec with ffprobe")).isPresent();
         assertThat(YtDlpOutput.rejectionMessage("[download] Destination: x.mp4")).isEmpty();
     }
 }

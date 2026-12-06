@@ -28,11 +28,11 @@ public class VideoLimits {
 
     /** @return o vídeo só com as qualidades que cabem no limite de tamanho */
     public VideoInfo apply(VideoInfo info) {
-        if (info.durationSeconds() == null) {
-            // Sem duração: transmissão ao vivo (ou estreia) que ainda não terminou.
+        if (info.live()) {
             throw rejected("Transmissões ao vivo não podem ser baixadas. Tente quando a transmissão terminar");
         }
-        if (info.durationSeconds() > maxDuration.toSeconds()) {
+        // Sem duração (comum no Instagram) não dá para checar aqui; o limite de tamanho do download vale.
+        if (info.durationSeconds() != null && info.durationSeconds() > maxDuration.toSeconds()) {
             throw rejected("Este vídeo é longo demais. O limite é de " + describe(maxDuration));
         }
         List<VideoQuality> allowed = info.qualities().stream().filter(this::fitsFileSize).toList();

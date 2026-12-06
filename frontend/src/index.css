@@ -110,6 +110,47 @@ a {
   text-wrap: pretty;
 }
 
+/* Funciona com: plataformas aceitas (home e páginas de plataforma). Ícones na cor do texto. */
+.platforms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1.25rem;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+
+.platforms__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.platforms__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.platforms__link:hover {
+  color: #fff;
+}
+
+.platforms__link[aria-current='page'] {
+  box-shadow: inset 0 -2px 0 var(--accent-fill);
+}
+
+.platforms__icon {
+  flex: none;
+}
+
 /* ---------- Botões ---------- */
 .button {
   font: inherit;

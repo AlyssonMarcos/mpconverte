@@ -4,7 +4,8 @@ import java.util.List;
 
 /**
  * @param qualities qualidades de vídeo disponíveis, da maior para a menor (pode ser vazia
- *                  quando o YouTube não informa as resoluções)
+ *                  quando o site não informa as resoluções)
+ * @param live      transmissão ao vivo, agendada ou que acabou de terminar
  */
 public record VideoInfo(
         String id,
@@ -12,13 +13,14 @@ public record VideoInfo(
         String uploader,
         String thumbnail,
         Long durationSeconds,
-        List<VideoQuality> qualities) {
+        List<VideoQuality> qualities,
+        boolean live) {
 
     public VideoInfo {
         qualities = qualities == null ? List.of() : List.copyOf(qualities);
     }
 
     public VideoInfo withQualities(List<VideoQuality> newQualities) {
-        return new VideoInfo(id, title, uploader, thumbnail, durationSeconds, newQualities);
+        return new VideoInfo(id, title, uploader, thumbnail, durationSeconds, newQualities, live);
     }
 }
