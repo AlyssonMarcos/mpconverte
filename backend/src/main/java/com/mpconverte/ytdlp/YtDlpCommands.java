@@ -42,7 +42,8 @@ public class YtDlpCommands {
         this.props = props;
     }
 
-    public ProcessCommand info(String url) {
+    /** @param cookies cópia temporária dos cookies, ou nulo para buscar sem login */
+    public ProcessCommand info(String url, Path cookies) {
         List<String> args = new ArrayList<>();
         args.add(props.ytdlpBinary());
         args.addAll(SINGLE_VIDEO);
@@ -50,6 +51,7 @@ public class YtDlpCommands {
         // ("Downloading webpage"...), usadas para calcular o progresso da busca.
         args.addAll(List.of("--skip-download", "--no-warnings", "--no-quiet"));
         INFO_FIELDS.forEach(field -> args.addAll(List.of("--print", YtDlpOutput.INFO_PREFIX + field)));
+        args.addAll(cookieOptions(cookies));
         args.addAll(List.of("--", url));
         return new ProcessCommand(args, null, INFO_TIMEOUT);
     }
@@ -59,7 +61,8 @@ public class YtDlpCommands {
         return new ProcessCommand(List.of(props.ytdlpBinary(), "-U"), null, UPDATE_TIMEOUT);
     }
 
-    public ProcessCommand download(MediaRequest request, Path outputDir) {
+    /** @param cookies cópia temporária dos cookies, ou nulo para baixar sem login */
+    public ProcessCommand download(MediaRequest request, Path outputDir, Path cookies) {
         List<String> args = new ArrayList<>();
         args.add(props.ytdlpBinary());
         args.addAll(SINGLE_VIDEO);
@@ -70,6 +73,7 @@ public class YtDlpCommands {
                 "-o", "%(title)s.%(ext)s"));
         args.addAll(limitOptions());
         args.addAll(formatOptions(request));
+        args.addAll(cookieOptions(cookies));
         args.addAll(List.of("--", request.url()));
         return new ProcessCommand(args, outputDir, props.downloadTimeout());
     }
@@ -84,6 +88,10 @@ public class YtDlpCommands {
         return List.of(
                 "--match-filters", "!is_live & duration <=? " + props.maxVideoDuration().toSeconds(),
                 "--max-filesize", String.valueOf(props.maxFileSize().toBytes()));
+    }
+
+    private static List<String> cookieOptions(Path cookies) {
+        return cookies == null ? List.of() : List.of("--cookies", cookies.toString());
     }
 
     private static List<String> formatOptions(MediaRequest request) {

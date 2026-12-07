@@ -15,9 +15,12 @@ services:
       MAX_VIDEO_DURATION: ${MAX_VIDEO_DURATION:-1h}
       MAX_FILE_SIZE: ${MAX_FILE_SIZE:-4GB}
       YTDLP_AUTO_UPDATE: ${YTDLP_AUTO_UPDATE:-true}
+      COOKIES_FILE: ${COOKIES_FILE:-/run/secrets/mpconverte/cookies.txt}
       JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
     volumes:
       - downloads:/data/downloads
+      # Pasta (nao o arquivo): se cookies.txt faltar, o container sobe e segue sem cookies
+      - ./secrets:/run/secrets/mpconverte:ro
     # Sem "ports": o backend so e acessivel pela rede interna (via nginx do frontend)
     expose:
       - "8080"

@@ -19,7 +19,7 @@ class UrlValidatorTest {
 
     private final UrlValidator validator = new UrlValidator(new AppProperties(
             "yt-dlp", Path.of("tmp"), 1, Duration.ofMinutes(1), Duration.ofMinutes(1),
-            List.of("youtube.com", "youtu.be"), Duration.ofHours(3), DataSize.ofGigabytes(4)));
+            List.of("youtube.com", "youtu.be"), Duration.ofHours(3), DataSize.ofGigabytes(4), null));
 
     @ParameterizedTest
     @ValueSource(strings = {

@@ -22,7 +22,7 @@ class DownloadStorageTest {
 
     private DownloadStorage storageAt(Path dir) throws IOException {
         return new DownloadStorage(new AppProperties(
-                "yt-dlp", dir, 1, Duration.ofMinutes(1), Duration.ofMinutes(1), List.of("youtu.be"), Duration.ofHours(3), DataSize.ofGigabytes(4)));
+                "yt-dlp", dir, 1, Duration.ofMinutes(1), Duration.ofMinutes(1), List.of("youtu.be"), Duration.ofHours(3), DataSize.ofGigabytes(4), null));
     }
 
     @Test

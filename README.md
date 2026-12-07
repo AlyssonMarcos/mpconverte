@@ -122,6 +122,7 @@ npm run dev                     # http://localhost:5173
 | `FILE_TTL`                 | `30m`  | Tempo até o arquivo ser apagado             |
 | `MAX_VIDEO_DURATION`       | `1h`   | Vídeos mais longos (e lives) são recusados  |
 | `MAX_FILE_SIZE`            | `4GB`  | Tamanho máximo por arquivo; qualidades maiores somem da lista |
+| `COOKIES_FILE`             | `/run/secrets/mpconverte/cookies.txt` | Cookies de conta dedicada (de `./secrets/cookies.txt`), usados só na 2ª tentativa quando o vídeo pede login; vazio desliga |
 | `YTDLP_AUTO_UPDATE`        | `true` | Atualiza o yt-dlp ao iniciar o container    |
 | `YTDLP_VERSION`            | `latest` | Versão do yt-dlp instalada no build       |
 

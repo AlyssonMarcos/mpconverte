@@ -44,7 +44,7 @@ class DownloadServiceTest {
 
     /** yt-dlp falso: grava um arquivo na pasta do job e termina com o resultado dado. */
     private static YtDlpService fakeYtDlp(boolean success) {
-        return new YtDlpService(null, null) {
+        return new YtDlpService(null, null, null) {
             @Override
             public DownloadResult download(MediaRequest request, Path outputDir, DoubleConsumer onProgress) {
                 try {
@@ -60,7 +60,7 @@ class DownloadServiceTest {
 
     private DownloadService serviceWith(YtDlpService ytDlp, Duration fileTtl, DataSize maxFileSize) throws IOException {
         AppProperties props = new AppProperties("yt-dlp", root, 1, Duration.ofMinutes(1), fileTtl,
-                List.of("youtu.be"), Duration.ofHours(3), maxFileSize);
+                List.of("youtu.be"), Duration.ofHours(3), maxFileSize, null);
         service = new DownloadService(props, ytDlp, new DownloadStorage(props));
         return service;
     }
@@ -122,7 +122,7 @@ class DownloadServiceTest {
     @Test
     void recusaQuandoAFilaEstaCheia() throws Exception {
         CountDownLatch release = new CountDownLatch(1);
-        YtDlpService blocked = new YtDlpService(null, null) {
+        YtDlpService blocked = new YtDlpService(null, null, null) {
             @Override
             public DownloadResult download(MediaRequest request, Path outputDir, DoubleConsumer onProgress) {
                 try {

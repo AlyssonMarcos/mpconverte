@@ -17,6 +17,16 @@ final class YtDlpOutput {
     /** Percentual como " 45.3%". */
     /** Valores de live_status de transmissão ao vivo, agendada ou recém-encerrada. */
     private static final List<String> LIVE_STATUSES = List.of("is_live", "is_upcoming", "post_live");
+    /**
+     * Trechos dos erros do yt-dlp quando o site exige login: restrição de idade, "confirme que
+     * não é um robô", vídeo privado/de membros. Quase todos terminam sugerindo "--cookies".
+     */
+    private static final List<String> LOGIN_MARKERS = List.of(
+            "Sign in to confirm",
+            "inappropriate for some users",
+            "age-restricted",
+            "members-only",
+            "--cookies");
     private static final Pattern PERCENT = Pattern.compile("(\\d+(?:\\.\\d+)?)%");
 
     /**
@@ -62,6 +72,11 @@ final class YtDlpOutput {
             return Optional.of("O arquivo nesta qualidade passa do limite de tamanho. Escolha uma qualidade menor");
         }
         return Optional.empty();
+    }
+
+    /** Se a saída (uma ou mais linhas) indica que o vídeo só abre com login. */
+    static boolean needsLogin(String output) {
+        return LOGIN_MARKERS.stream().anyMatch(output::contains);
     }
 
     static boolean isInfoField(String line) {

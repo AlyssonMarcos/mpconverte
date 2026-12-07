@@ -86,4 +86,11 @@ class YtDlpOutputTest {
                 "ERROR: Postprocessing: WARNING: unable to obtain file audio codec with ffprobe")).isPresent();
         assertThat(YtDlpOutput.rejectionMessage("[download] Destination: x.mp4")).isEmpty();
     }
+
+    @Test
+    void reconheceErrosQueExigemLogin() {
+        assertThat(YtDlpOutput.needsLogin("ERROR: [youtube] abc: Sign in to confirm your age. This video may be inappropriate for some users.")).isTrue();
+        assertThat(YtDlpOutput.needsLogin("ERROR: [youtube] abc: Sign in to confirm you're not a bot. Use --cookies-from-browser or --cookies")).isTrue();
+        assertThat(YtDlpOutput.needsLogin("ERROR: [youtube] abc: Video unavailable")).isFalse();
+    }
 }

@@ -20,13 +20,13 @@ class YtDlpCommandsTest {
     private static final Duration DOWNLOAD_TIMEOUT = Duration.ofMinutes(7);
 
     private final YtDlpCommands commands = new YtDlpCommands(new AppProperties(
-            "yt-dlp", Path.of("tmp"), 1, DOWNLOAD_TIMEOUT, Duration.ofMinutes(1), List.of("youtu.be"), Duration.ofHours(3), DataSize.ofGigabytes(4)));
+            "yt-dlp", Path.of("tmp"), 1, DOWNLOAD_TIMEOUT, Duration.ofMinutes(1), List.of("youtu.be"), Duration.ofHours(3), DataSize.ofGigabytes(4), null));
 
     @Test
     void urlSempreVemDepoisDoSeparadorDeOpcoes() {
         for (ProcessCommand command : List.of(
-                commands.info(URL),
-                commands.download(new MediaRequest(URL, MediaFormat.MP4, null), Path.of("out")))) {
+                commands.info(URL, null),
+                commands.download(new MediaRequest(URL, MediaFormat.MP4, null), Path.of("out"), null))) {
             List<String> args = command.args();
             assertThat(args.subList(args.size() - 2, args.size())).containsExactly("--", URL);
         }
@@ -34,14 +34,14 @@ class YtDlpCommandsTest {
 
     @Test
     void baixaApenasUmVideoMesmoComLinkDePlaylist() {
-        assertThat(commands.info(URL).args()).containsSequence("--playlist-items", "1");
-        assertThat(commands.download(new MediaRequest(URL, MediaFormat.MP3, null), Path.of("out")).args())
+        assertThat(commands.info(URL, null).args()).containsSequence("--playlist-items", "1");
+        assertThat(commands.download(new MediaRequest(URL, MediaFormat.MP3, null), Path.of("out"), null).args())
                 .containsSequence("--playlist-items", "1");
     }
 
     @Test
     void buscaMostraAsEtapasEMarcaOsCampos() {
-        List<String> args = commands.info(URL).args();
+        List<String> args = commands.info(URL, null).args();
 
         assertThat(args).contains("--no-quiet");
         assertThat(args).containsSequence("--print", YtDlpOutput.INFO_PREFIX + "%(title)s");
@@ -50,7 +50,7 @@ class YtDlpCommandsTest {
 
     @Test
     void mp3ExtraiOAudio() {
-        ProcessCommand command = commands.download(new MediaRequest(URL, MediaFormat.MP3, null), Path.of("out"));
+        ProcessCommand command = commands.download(new MediaRequest(URL, MediaFormat.MP3, null), Path.of("out"), null);
 
         assertThat(command.args()).containsSequence("-x", "--audio-format", "mp3");
         assertThat(command.workDir()).isEqualTo(Path.of("out"));
@@ -59,7 +59,7 @@ class YtDlpCommandsTest {
 
     @Test
     void mp4PedeAAlturaExataAntesDeAceitarMenor() {
-        ProcessCommand command = commands.download(new MediaRequest(URL, MediaFormat.MP4, 1440), Path.of("out"));
+        ProcessCommand command = commands.download(new MediaRequest(URL, MediaFormat.MP4, 1440), Path.of("out"), null);
         String selector = YtDlpCommands.videoFormatSelector(1440);
 
         assertThat(command.args()).containsSequence("-f", selector);
@@ -79,9 +79,19 @@ class YtDlpCommandsTest {
 
     @Test
     void downloadAplicaOsLimitesDeDuracaoETamanho() {
-        List<String> args = commands.download(new MediaRequest(URL, MediaFormat.MP4, 720), Path.of("out")).args();
+        List<String> args = commands.download(new MediaRequest(URL, MediaFormat.MP4, 720), Path.of("out"), null).args();
 
         assertThat(args).containsSequence("--match-filters", "!is_live & duration <=? 10800");
         assertThat(args).containsSequence("--max-filesize", String.valueOf(4L * 1024 * 1024 * 1024));
+    }
+
+    @Test
+    void cookiesSoEntramQuandoInformados() {
+        MediaRequest request = new MediaRequest(URL, MediaFormat.MP4, null);
+        assertThat(commands.info(URL, null).args()).doesNotContain("--cookies");
+        assertThat(commands.download(request, Path.of("out"), null).args()).doesNotContain("--cookies");
+        assertThat(commands.info(URL, Path.of("c.txt")).args()).containsSequence("--cookies", Path.of("c.txt").toString());
+        assertThat(commands.download(request, Path.of("out"), Path.of("c.txt")).args())
+                .containsSequence("--cookies", Path.of("c.txt").toString());
     }
 }

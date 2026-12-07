@@ -33,6 +33,9 @@ app:
   max-video-duration: ${MAX_VIDEO_DURATION:1h}
   # Tamanho maximo de cada arquivo (ex.: 4GB, 500MB). Qualidades maiores somem da lista.
   max-file-size: ${MAX_FILE_SIZE:4GB}
+  # Cookies (formato Netscape) de uma conta dedicada, usados so quando o video pede login
+  # (restricao de idade, "confirme que nao e um robo"). Vazio = nunca usa cookies.
+  cookies-file: ${COOKIES_FILE:}
   # Hosts aceitos (o subdominio tambem e aceito, ex.: m.youtube.com)
   allowed-hosts:
     - youtube.com

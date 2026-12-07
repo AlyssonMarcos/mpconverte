@@ -19,7 +19,7 @@ class VideoLimitsTest {
 
     private final VideoLimits limits = new VideoLimits(new AppProperties(
             "yt-dlp", Path.of("tmp"), 1, Duration.ofMinutes(1), Duration.ofMinutes(1), List.of("youtu.be"),
-            Duration.ofMinutes(90), DataSize.ofMegabytes(100)));
+            Duration.ofMinutes(90), DataSize.ofMegabytes(100), null));
 
     private static VideoInfo video(Long seconds, VideoQuality... qualities) {
         return new VideoInfo("abc", "Título", "Canal", null, seconds, List.of(qualities), false);

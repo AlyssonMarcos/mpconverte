@@ -25,3 +25,7 @@ Thumbs.db
 
 # Downloads da homologacao local
 backend/data/
+
+# Cookies da conta dedicada (segredo)
+secrets/
+cookies.txt
