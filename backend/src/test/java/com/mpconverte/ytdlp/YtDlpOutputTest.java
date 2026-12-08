@@ -93,4 +93,11 @@ class YtDlpOutputTest {
         assertThat(YtDlpOutput.needsLogin("ERROR: [youtube] abc: Sign in to confirm you're not a bot. Use --cookies-from-browser or --cookies")).isTrue();
         assertThat(YtDlpOutput.needsLogin("ERROR: [youtube] abc: Video unavailable")).isFalse();
     }
+
+    @Test
+    void reconheceVideoPrivadoOuDeMembros() {
+        assertThat(YtDlpOutput.isPrivateOrMembersOnly("ERROR: [youtube] abc: Private video. Sign in if you've been granted access")).isTrue();
+        assertThat(YtDlpOutput.isPrivateOrMembersOnly("ERROR: [youtube] abc: Join this channel to get access to members-only content")).isTrue();
+        assertThat(YtDlpOutput.isPrivateOrMembersOnly("ERROR: [youtube] abc: Sign in to confirm you're not a bot. Use --cookies")).isFalse();
+    }
 }

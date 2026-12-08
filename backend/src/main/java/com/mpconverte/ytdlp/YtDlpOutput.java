@@ -27,6 +27,12 @@ final class YtDlpOutput {
             "age-restricted",
             "members-only",
             "--cookies");
+    /** Erros de vídeo privado ou de membros: com cookies válidos de uma conta comum continuam falhando. */
+    private static final List<String> PRIVATE_MARKERS = List.of(
+            "Private video",
+            "This video is private",
+            "members-only",
+            "Join this channel");
     private static final Pattern PERCENT = Pattern.compile("(\\d+(?:\\.\\d+)?)%");
 
     /**
@@ -77,6 +83,15 @@ final class YtDlpOutput {
     /** Se a saída (uma ou mais linhas) indica que o vídeo só abre com login. */
     static boolean needsLogin(String output) {
         return LOGIN_MARKERS.stream().anyMatch(output::contains);
+    }
+
+    /**
+     * Se o erro é de vídeo privado/de membros (e não de cookies recusados).
+     * shortcut: depende do texto em inglês dos erros do yt-dlp; se ele mudar, o aviso de cookies
+     * vencidos pode disparar à toa ou sumir. Revisar ao ver falsos avisos de COOKIES_EXPIRADOS.
+     */
+    static boolean isPrivateOrMembersOnly(String output) {
+        return PRIVATE_MARKERS.stream().anyMatch(output::contains);
     }
 
     static boolean isInfoField(String line) {

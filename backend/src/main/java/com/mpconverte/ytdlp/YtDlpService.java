@@ -7,11 +7,11 @@ import java.nio.file.StandardCopyOption;
 import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.DoubleConsumer;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
-import java.util.function.Predicate;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,12 +29,15 @@ public class YtDlpService {
 
     private static final Logger log = LoggerFactory.getLogger(YtDlpService.class);
     private static final int DIAGNOSTIC_LINES = 20;
+    private static final long COOKIES_WARNING_INTERVAL_MS = 60 * 60 * 1000L;
     static final String LOGIN_REQUIRED_MESSAGE =
             "Este vídeo é privado ou exclusivo para membros e não pode ser baixado.";
 
     private final YtDlpCommands commands;
     private final ProcessRunner runner;
     private final AppProperties props;
+    /** Quando saiu o último aviso de cookies vencidos (no máximo 1 por hora). */
+    private final AtomicLong lastCookiesWarning = new AtomicLong();
 
     public YtDlpService(YtDlpCommands commands, ProcessRunner runner, AppProperties props) {
         this.commands = commands;
@@ -45,7 +48,7 @@ public class YtDlpService {
     /** Consulta o vídeo, informando o percentual da busca por etapa. Bloqueia até terminar. */
     public VideoInfo fetchInfo(String url, IntConsumer onProgress) {
         InfoRun run = retryWithCookies(cookies -> runInfo(url, cookies, onProgress),
-                r -> !r.ok() && YtDlpOutput.needsLogin(r.output()));
+                r -> r.ok() ? "" : r.output());
         if (!run.ok()) {
             log.warn("yt-dlp falhou ao obter info (exit={}):\n{}", run.exitCode(), run.output());
             throw new ApiException(HttpStatus.BAD_GATEWAY,
@@ -77,7 +80,7 @@ public class YtDlpService {
     /** Baixa para {@code outputDir}, informando o percentual. Bloqueia até terminar. */
     public DownloadResult download(MediaRequest request, Path outputDir, DoubleConsumer onProgress) {
         return retryWithCookies(cookies -> runDownload(request, outputDir, cookies, onProgress),
-                r -> !r.success() && YtDlpOutput.needsLogin(r.output()));
+                r -> r.success() ? "" : r.output());
     }
 
     private DownloadResult runDownload(MediaRequest request, Path outputDir, Path cookies, DoubleConsumer onProgress) {
@@ -102,10 +105,12 @@ public class YtDlpService {
      * Roda sem cookies; se o site pedir login e houver cookies configurados, repete uma vez
      * com uma cópia temporária deles (o yt-dlp regrava o arquivo ao terminar, e o original
      * fica montado como somente leitura e pode ser usado por execuções em paralelo).
+     *
+     * @param errorOutput saída do yt-dlp se a tentativa falhou, ou vazio se deu certo
      */
-    <T> T retryWithCookies(Function<Path, T> attempt, Predicate<T> needsLogin) {
+    <T> T retryWithCookies(Function<Path, T> attempt, Function<T, String> errorOutput) {
         T result = attempt.apply(null);
-        if (!needsLogin.test(result)) {
+        if (!YtDlpOutput.needsLogin(errorOutput.apply(result))) {
             return result;
         }
         Path copy = copyCookies(props.cookiesFile());
@@ -114,7 +119,11 @@ public class YtDlpService {
         }
         try {
             T retry = attempt.apply(copy);
-            if (needsLogin.test(retry)) {
+            String retryError = errorOutput.apply(retry);
+            if (YtDlpOutput.needsLogin(retryError)) {
+                if (!YtDlpOutput.isPrivateOrMembersOnly(retryError)) {
+                    warnCookiesExpired(System.currentTimeMillis());
+                }
                 throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, LOGIN_REQUIRED_MESSAGE);
             }
             return retry;
@@ -125,6 +134,16 @@ public class YtDlpService {
                 log.warn("Não foi possível apagar a cópia temporária dos cookies ({})", e.getClass().getSimpleName());
             }
         }
+    }
+
+    /** Registra o aviso de cookies vencidos, no máximo 1 vez por hora; devolve se registrou. */
+    boolean warnCookiesExpired(long nowMs) {
+        long last = lastCookiesWarning.get();
+        if (nowMs - last < COOKIES_WARNING_INTERVAL_MS || !lastCookiesWarning.compareAndSet(last, nowMs)) {
+            return false;
+        }
+        log.warn("COOKIES_EXPIRADOS: a tentativa com cookies também pediu login; renove secrets/cookies.txt");
+        return true;
     }
 
     /** Cópia temporária (só o dono lê) do arquivo de cookies, ou nulo se não configurado ou ilegível. */

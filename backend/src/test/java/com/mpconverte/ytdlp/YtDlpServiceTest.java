@@ -38,7 +38,7 @@ class YtDlpServiceTest {
     void naoUsaCookiesQuandoAPrimeiraTentativaFunciona() throws IOException {
         List<Path> attempts = new ArrayList<>();
         String result = serviceWithCookies(cookiesFile().toString())
-                .retryWithCookies(c -> { attempts.add(c); return "ok"; }, YtDlpOutput::needsLogin);
+                .retryWithCookies(c -> { attempts.add(c); return "ok"; }, s -> s);
 
         assertThat(result).isEqualTo("ok");
         assertThat(attempts).containsExactly((Path) null);
@@ -55,7 +55,7 @@ class YtDlpServiceTest {
             }
             assertThat(c).isNotEqualTo(original).exists();
             return "ok";
-        }, YtDlpOutput::needsLogin);
+        }, s -> s);
 
         assertThat(result).isEqualTo("ok");
         assertThat(attempts).hasSize(2);
@@ -67,7 +67,7 @@ class YtDlpServiceTest {
     void naoRepeteQuandoOErroNaoEDeLogin() throws IOException {
         List<Path> attempts = new ArrayList<>();
         String result = serviceWithCookies(cookiesFile().toString())
-                .retryWithCookies(c -> { attempts.add(c); return "ERROR: Video unavailable"; }, YtDlpOutput::needsLogin);
+                .retryWithCookies(c -> { attempts.add(c); return "ERROR: Video unavailable"; }, s -> s);
 
         assertThat(result).isEqualTo("ERROR: Video unavailable");
         assertThat(attempts).hasSize(1);
@@ -78,7 +78,7 @@ class YtDlpServiceTest {
         for (String cookies : new String[] {null, "", dir.resolve("faltando.txt").toString()}) {
             List<Path> attempts = new ArrayList<>();
             String result = serviceWithCookies(cookies)
-                    .retryWithCookies(c -> { attempts.add(c); return LOGIN_ERROR; }, YtDlpOutput::needsLogin);
+                    .retryWithCookies(c -> { attempts.add(c); return LOGIN_ERROR; }, s -> s);
 
             assertThat(result).isEqualTo(LOGIN_ERROR);
             assertThat(attempts).hasSize(1);
@@ -91,10 +91,39 @@ class YtDlpServiceTest {
         YtDlpService service = serviceWithCookies(cookiesFile().toString());
 
         assertThatThrownBy(() -> service.retryWithCookies(c -> { attempts.add(c); return LOGIN_ERROR; },
-                YtDlpOutput::needsLogin))
+                s -> s))
                 .isInstanceOf(ApiException.class)
                 .hasMessage(YtDlpService.LOGIN_REQUIRED_MESSAGE);
         assertThat(attempts.get(1)).doesNotExist();
+    }
+
+    @Test
+    void avisaCookiesVencidosSoQuandoNaoEVideoPrivadoOuDeMembros() throws IOException {
+        String privado = "ERROR: [youtube] abc: Private video. Sign in if you've been granted access to this video."
+                + " Use --cookies-from-browser or --cookies for the authentication.";
+        String membros = "ERROR: [youtube] abc: Join this channel to get access to members-only content like this video";
+        for (String erro : new String[] {privado, membros}) {
+            YtDlpService service = serviceWithCookies(cookiesFile().toString());
+            assertThatThrownBy(() -> service.retryWithCookies(c -> erro, s -> s)).isInstanceOf(ApiException.class);
+            // Se o aviso não saiu, ainda dá para registrar agora.
+            assertThat(service.warnCookiesExpired(System.currentTimeMillis())).isTrue();
+        }
+
+        YtDlpService service = serviceWithCookies(cookiesFile().toString());
+        assertThatThrownBy(() -> service.retryWithCookies(c -> LOGIN_ERROR, s -> s)).isInstanceOf(ApiException.class);
+        assertThat(service.warnCookiesExpired(System.currentTimeMillis())).isFalse();
+    }
+
+    @Test
+    void avisoDeCookiesVencidosNoMaximoUmPorHora() {
+        YtDlpService service = serviceWithCookies(null);
+        long now = System.currentTimeMillis();
+        long hour = Duration.ofHours(1).toMillis();
+
+        assertThat(service.warnCookiesExpired(now)).isTrue();
+        assertThat(service.warnCookiesExpired(now + 1)).isFalse();
+        assertThat(service.warnCookiesExpired(now + hour - 1)).isFalse();
+        assertThat(service.warnCookiesExpired(now + hour)).isTrue();
     }
 
     @Test

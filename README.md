@@ -136,6 +136,59 @@ npm run dev                     # http://localhost:5173
   mesmo chamando a API direto.
 - **Cache de buscas:** 15 minutos por ID do vídeo (até 500 vídeos). A segunda busca responde em ~70 ms.
 
+## Cookies da conta dedicada
+
+Quando a tentativa com cookies também pede login (e o vídeo não é privado nem de membros), o
+backend registra um aviso, no máximo 1 por hora. Para achar:
+
+```bash
+docker compose logs backend | grep COOKIES_EXPIRADOS
+```
+
+Para renovar: entre na conta dedicada no navegador, exporte os cookies do YouTube (formato
+Netscape) para `secrets\cookies.txt` e rode no Windows, na raiz do projeto:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\enviar-cookies.ps1
+```
+
+Sem `-Servers`, envia para `serve@192.168.0.200`; para outros, `-Servers usuario@host1, usuario@host2`.
+
+O script copia o arquivo para `/opt/mpconverte/secrets/cookies.txt` (outra pasta com `-RemoteDir`),
+deixa-o legível só pelo usuário do container (precisa de root ou sudo sem senha; sem isso fica 644,
+com aviso). Não precisa reiniciar: o backend lê o arquivo a cada tentativa com cookies.
+
+### Aviso no Telegram
+
+`scripts/alerta-cookies.sh` roda no servidor a cada hora, procura `COOKIES_EXPIRADOS` nos logs da
+última hora e, se achar, manda uma mensagem no Telegram (no máximo uma a cada 24h; o horário do
+último aviso fica em `secrets/.alerta-cookies.last`).
+
+1. No Telegram, fale com o **@BotFather**, mande `/newbot`, escolha nome e usuário. Ele responde
+   com o token (`123456:ABC...`).
+2. Mande qualquer mensagem para o bot novo e abra no navegador
+   `https://api.telegram.org/bot<TOKEN>/getUpdates`. O chat id é o número em `"chat":{"id":...}`.
+3. No servidor, crie `/opt/mpconverte/secrets/telegram.env` (fora do Git) e proteja-o:
+
+   ```bash
+   TELEGRAM_BOT_TOKEN=123456:ABC...
+   TELEGRAM_CHAT_ID=123456789
+   ```
+
+   ```bash
+   chmod 600 /opt/mpconverte/secrets/telegram.env
+   ```
+
+4. Teste: `bash /opt/mpconverte/scripts/alerta-cookies.sh --teste` (deve chegar uma mensagem).
+5. Agende no cron do usuário `serve` (`crontab -e`):
+
+   ```cron
+   0 * * * * flock -n /tmp/mpc-alerta-cookies.lock /bin/bash /opt/mpconverte/scripts/alerta-cookies.sh >> /var/log/mpc-alerta-cookies.log 2>&1
+   ```
+
+   O usuário precisa poder escrever em `/var/log/mpc-alerta-cookies.log` (crie o arquivo com
+   `sudo touch` + `sudo chown serve` ou troque o caminho do log).
+
 ## Antes de expor na internet
 
 - Coloque HTTPS na frente (Caddy, Traefik, ou Nginx Proxy Manager com Let's Encrypt).
