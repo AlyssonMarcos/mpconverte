@@ -1,7 +1,13 @@
 const SEGMENTS = 24
 
+interface LevelMeterProps {
+  progress: number
+  active?: boolean
+  label: string
+}
+
 /** Barra de progresso em segmentos, como o medidor de nível de um aparelho de som. */
-export function LevelMeter({ progress, active, label }) {
+export function LevelMeter({ progress, active, label }: LevelMeterProps) {
   const lit = Math.round((Math.min(Math.max(progress, 0), 100) / 100) * SEGMENTS)
 
   return (

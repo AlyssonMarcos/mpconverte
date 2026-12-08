@@ -1,9 +1,26 @@
 import { fileUrl } from '../api'
 import { describeJob, formatApproxSize, formatResolution } from '../lib/format'
 import { LevelMeter } from './LevelMeter'
+import type { DownloadJob } from '../hooks/useDownloadJob'
+import type { DownloadChoice, MediaFormat, VideoQuality } from '../types/api'
+
+interface DownloadOption {
+  key: string
+  label: string
+  detail: string | null
+  request: DownloadChoice
+}
+
+interface DownloadOptionsProps {
+  format: MediaFormat
+  qualities: VideoQuality[]
+  download: DownloadJob
+  activeKey: string | null
+  onDownload: (key: string, choice: DownloadChoice) => void
+}
 
 /** Linhas que podem ser baixadas no formato escolhido. */
-function optionsFor(format, qualities) {
+function optionsFor(format: MediaFormat, qualities: VideoQuality[]): DownloadOption[] {
   if (format === 'MP3') {
     return [{ key: 'mp3', label: 'Áudio MP3', detail: 'Melhor qualidade', request: { format, quality: null } }]
   }
@@ -18,7 +35,7 @@ function optionsFor(format, qualities) {
   }))
 }
 
-export function DownloadOptions({ format, qualities, download, activeKey, onDownload }) {
+export function DownloadOptions({ format, qualities, download, activeKey, onDownload }: DownloadOptionsProps) {
   const { job, starting, inProgress } = download
 
   return (

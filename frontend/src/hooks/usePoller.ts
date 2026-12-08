@@ -1,13 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
+export interface Poller {
+  /**
+   * @param fetchNext função que busca o estado atual
+   * @param onResult recebe o estado; retorna true quando terminou
+   * @param onError recebe o erro da consulta (e a consulta para)
+   */
+  start: <T>(fetchNext: () => Promise<T>, onResult: (result: T) => boolean, onError: (err: unknown) => void) => void
+  stop: () => void
+}
+
 /**
  * Consulta algo periodicamente até terminar.
  *
  * Encadeia setTimeout (e não setInterval) para nunca haver duas consultas ao mesmo
  * tempo, e cada rodada tem um número: respostas de uma rodada antiga são descartadas.
  */
-export function usePoller(intervalMs) {
-  const state = useRef({ timer: null, round: 0 })
+export function usePoller(intervalMs: number): Poller {
+  const state = useRef<{ timer: ReturnType<typeof setTimeout> | undefined; round: number }>({
+    timer: undefined,
+    round: 0,
+  })
 
   const stop = useCallback(() => {
     clearTimeout(state.current.timer)
@@ -16,12 +29,7 @@ export function usePoller(intervalMs) {
 
   useEffect(() => stop, [stop])
 
-  /**
-   * @param fetchNext função que busca o estado atual
-   * @param onResult recebe o estado; retorna true quando terminou
-   * @param onError recebe o erro da consulta (e a consulta para)
-   */
-  const start = useCallback(
+  const start = useCallback<Poller['start']>(
     (fetchNext, onResult, onError) => {
       stop()
       const round = state.current.round

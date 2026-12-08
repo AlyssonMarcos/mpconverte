@@ -1,26 +1,28 @@
-// Plugin do build: cada página de src/content.js vira um index.html na pasta da sua URL,
+// Plugin do build: cada página de src/content.ts vira um index.html na pasta da sua URL,
 // com metas, JSON-LD e conteúdo já no HTML. Também confere sitemap.xml e robots.txt.
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { PAGES } from '../src/content.js'
-import { pageUrl, renderBody, renderHead } from './render.js'
-import { SITE } from './site.js'
+import type { Plugin } from 'vite'
+import { PAGES } from '../src/content.ts'
+import type { Page } from '../src/content.ts'
+import { pageUrl, renderBody, renderHead } from './render.ts'
+import { SITE } from './site.ts'
 
 const HEAD_MARK = '<!--app-head-->'
 const BODY_MARK = '<!--app-body-->'
 // Subconjunto latino da fonte principal: o único usado pelos textos em português.
 const MAIN_FONT = /archivo-latin-wdth-normal-[\w-]+\.woff2$/
 
-const templatePath = (root, page) => resolve(root, `.${page.path}`, 'index.html')
+const templatePath = (root: string, page: Page): string => resolve(root, `.${page.path}`, 'index.html')
 
 /** Entradas do build: { home: '/.../index.html', 'converter-youtube-para-mp3': '...' }. */
-export function pageInputs(root) {
+export function pageInputs(root: string): Record<string, string> {
   return Object.fromEntries(
     PAGES.map((page) => [page.path.replaceAll('/', '') || 'home', templatePath(root, page)]),
   )
 }
 
-function checkTemplates(root) {
+function checkTemplates(root: string): void {
   for (const page of PAGES) {
     const file = templatePath(root, page)
     if (!existsSync(file)) {
@@ -29,7 +31,7 @@ function checkTemplates(root) {
   }
 }
 
-function checkCrawlFiles(root) {
+function checkCrawlFiles(root: string): void {
   const sitemap = readFileSync(resolve(root, 'public/sitemap.xml'), 'utf8')
   const listed = [...sitemap.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((match) => match[1]).sort()
   const expected = PAGES.map(pageUrl).sort()
@@ -44,7 +46,7 @@ function checkCrawlFiles(root) {
   }
 }
 
-export function staticPages(root) {
+export function staticPages(root: string): Plugin[] {
   const pagesByFile = new Map(PAGES.map((page) => [templatePath(root, page), page]))
 
   return [
@@ -58,7 +60,7 @@ export function staticPages(root) {
         order: 'pre',
         handler(html, ctx) {
           const page = pagesByFile.get(resolve(ctx.filename))
-          if (!page) throw new Error(`Página sem entrada em src/content.js: ${ctx.filename}`)
+          if (!page) throw new Error(`Página sem entrada em src/content.ts: ${ctx.filename}`)
           if (!html.includes(HEAD_MARK) || !html.includes(BODY_MARK)) {
             throw new Error(`${ctx.filename} precisa ter ${HEAD_MARK} e ${BODY_MARK}`)
           }

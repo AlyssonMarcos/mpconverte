@@ -1,10 +1,18 @@
 import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { LevelMeter } from './LevelMeter'
 
-export function SearchForm({ onSearch, searching, progress, disabled }) {
+interface SearchFormProps {
+  onSearch: (url: string) => void
+  searching: boolean
+  progress: number
+  disabled: boolean
+}
+
+export function SearchForm({ onSearch, searching, progress, disabled }: SearchFormProps) {
   const [url, setUrl] = useState('')
 
-  function handleSubmit(event) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const trimmed = url.trim()
     if (trimmed) onSearch(trimmed)

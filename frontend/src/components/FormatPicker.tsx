@@ -1,6 +1,13 @@
 import { FORMATS } from '../constants'
+import type { MediaFormat } from '../types/api'
 
-export function FormatPicker({ format, onChange, disabled }) {
+interface FormatPickerProps {
+  format: MediaFormat
+  onChange: (format: MediaFormat) => void
+  disabled: boolean
+}
+
+export function FormatPicker({ format, onChange, disabled }: FormatPickerProps) {
   return (
     <fieldset className="picker" disabled={disabled}>
       <legend className="visually-hidden">Formato</legend>

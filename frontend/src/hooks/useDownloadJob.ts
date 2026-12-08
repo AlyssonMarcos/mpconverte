@@ -1,11 +1,21 @@
 import { useCallback, useRef, useState } from 'react'
-import { fileUrl, getDownload, startDownload } from '../api'
+import { errorMessage, fileUrl, getDownload, startDownload } from '../api'
 import { DOWNLOAD_POLL_INTERVAL_MS, FINISHED_STATUSES } from '../constants'
+import type { DownloadRequest, JobResponse } from '../types/api'
 import { usePoller } from './usePoller'
 
+export interface DownloadJob {
+  job: JobResponse | null
+  error: string
+  starting: boolean
+  inProgress: boolean
+  start: (request: DownloadRequest) => Promise<void>
+  reset: () => void
+}
+
 /** Inicia um download e acompanha o andamento. Quando fica pronto, o navegador baixa o arquivo. */
-export function useDownloadJob() {
-  const [job, setJob] = useState(null)
+export function useDownloadJob(): DownloadJob {
+  const [job, setJob] = useState<JobResponse | null>(null)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState('')
   const startingRef = useRef(false)
@@ -18,7 +28,7 @@ export function useDownloadJob() {
   }, [poller])
 
   const watch = useCallback(
-    (id) =>
+    (id: string) =>
       poller.start(
         () => getDownload(id),
         (current) => {
@@ -27,23 +37,23 @@ export function useDownloadJob() {
           if (current.status === 'ERROR') setError(current.error || 'O download falhou. Tente de novo')
           return FINISHED_STATUSES.includes(current.status)
         },
-        (err) => setError(err.message),
+        (err) => setError(errorMessage(err)),
       ),
     [poller],
   )
 
   const start = useCallback(
-    async ({ url, format, quality }) => {
+    async (request: DownloadRequest) => {
       if (startingRef.current) return // evita dois jobs num duplo clique
       startingRef.current = true
       reset()
       setStarting(true)
       try {
-        const created = await startDownload(url, format, quality)
+        const created = await startDownload(request)
         setJob(created)
         watch(created.id)
       } catch (err) {
-        setError(err.message)
+        setError(errorMessage(err))
       } finally {
         startingRef.current = false
         setStarting(false)

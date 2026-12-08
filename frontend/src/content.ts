@@ -13,8 +13,54 @@
 //
 // Página nova: acrescente em PAGES, crie a pasta com o index.html (copie de uma página
 // existente) e inclua a URL em public/sitemap.xml. O build avisa se faltar alguma coisa.
+import type { MediaFormat } from './types/api'
 
-export const STEPS = [
+export interface Step {
+  title: string
+  text: string
+}
+
+export interface FormatRow {
+  format: string
+  codec: string
+  use: string
+}
+
+export interface Faq {
+  question: string
+  answer: string
+}
+
+/** Parágrafo (texto) ou bloco; ver "Formato das seções" acima. */
+export type ContentBlock =
+  | string
+  | { list: string[] }
+  | { steps: Step[] }
+  | { table: FormatRow[] }
+  | { links: string[] }
+
+export interface Section {
+  title: string
+  content: ContentBlock[]
+}
+
+export type Platform = 'youtube' | 'facebook' | 'instagram'
+
+export interface Page {
+  path: string
+  platform?: Platform
+  title: string
+  description: string
+  heading: string
+  isBrandHeading?: boolean
+  lede: string
+  format: MediaFormat
+  card: { label: string; text: string }
+  sections: Section[]
+  faq: Faq[]
+}
+
+export const STEPS: Step[] = [
   {
     title: 'Cole o link',
     text: 'Copie o endereço do vídeo no YouTube, no Facebook ou no Instagram, pelo navegador ou pelo botão Compartilhar do app, e cole no campo acima.',
@@ -29,7 +75,7 @@ export const STEPS = [
   },
 ]
 
-export const FORMAT_GUIDE = [
+export const FORMAT_GUIDE: FormatRow[] = [
   {
     format: 'Vídeo MP4 até 1080p',
     codec: 'H.264',
@@ -48,24 +94,24 @@ export const FORMAT_GUIDE = [
 ]
 
 // Perguntas usadas em mais de uma página: o mesmo texto em todas.
-const QUALITIES_MISSING = {
+const QUALITIES_MISSING: Faq = {
   question: 'Por que algumas qualidades não aparecem?',
   answer:
     'A lista mostra só o que o YouTube oferece para aquele vídeo. Vídeos antigos ou enviados em baixa resolução têm menos opções.',
 }
 
-const AV1_NOT_PLAYING = {
+const AV1_NOT_PLAYING: Faq = {
   question: 'Baixei em 1440p ou 4K e o vídeo não abre. O que fazer?',
   answer:
     'Nessas resoluções o YouTube só entrega vídeo em AV1. No Windows, instale a Extensão de Vídeo AV1, gratuita na Microsoft Store, ou use um player como o VLC. Se preferir não instalar nada, baixe em 1080p, que toca em qualquer aparelho.',
 }
 
-const SIZE_ESTIMATE = {
+const SIZE_ESTIMATE: Faq = {
   question: 'O tamanho mostrado é exato?',
   answer: 'É uma estimativa informada pelo YouTube. O arquivo final costuma ficar bem próximo do valor da lista.',
 }
 
-export const FAQ = [
+export const FAQ: Faq[] = [
   {
     question: 'De quais sites dá para baixar?',
     answer:
@@ -108,9 +154,9 @@ export const FOOTNOTE =
  * title até ~60 caracteres, description até ~155. format = formato que a ferramenta já
  * mostra selecionado depois da busca. card = como a página aparece em "Outras formas de usar".
  * platform = página de uma plataforma (youtube, facebook, instagram): ela e a home mostram a
- * faixa "Funciona com" com os ícones (ver PLATFORMS em seo/render.js).
+ * faixa "Funciona com" com os ícones (ver PLATFORMS em seo/render.ts).
  */
-export const PAGES = [
+export const PAGES: [Page, ...Page[]] = [
   {
     path: '/',
     title: 'MP Converte: baixar vídeo do YouTube em MP4 ou MP3',

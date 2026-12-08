@@ -1,14 +1,23 @@
 import { useState } from 'react'
+import type { DownloadJob } from '../hooks/useDownloadJob'
 import { formatDuration } from '../lib/format'
 import { DownloadOptions } from './DownloadOptions'
 import { FormatPicker } from './FormatPicker'
+import type { DownloadChoice, MediaFormat, VideoInfo } from '../types/api'
 
-export function VideoPanel({ info, initialFormat = 'MP4', download, onDownload }) {
+interface VideoPanelProps {
+  info: VideoInfo
+  initialFormat?: MediaFormat
+  download: DownloadJob
+  onDownload: (choice: DownloadChoice) => void
+}
+
+export function VideoPanel({ info, initialFormat = 'MP4', download, onDownload }: VideoPanelProps) {
   const [format, setFormat] = useState(initialFormat)
-  const [activeKey, setActiveKey] = useState(null)
+  const [activeKey, setActiveKey] = useState<string | null>(null)
   const duration = formatDuration(info.durationSeconds)
 
-  function handleDownload(key, request) {
+  function handleDownload(key: string, request: DownloadChoice) {
     setActiveKey(key)
     onDownload(request)
   }

@@ -1,13 +1,14 @@
-// Gera o HTML estático de cada página a partir de src/content.js: <head> (metas, Open Graph,
+// Gera o HTML estático de cada página a partir de src/content.ts: <head> (metas, Open Graph,
 // JSON-LD) e o conteúdo visível. O React monta só a ferramenta, dentro de #root; o resto da
 // página já chega pronto no HTML, para buscadores e prévias de link que não rodam JavaScript.
-import { FOOTNOTE, PAGES, RESPONSIBLE_USE } from '../src/content.js'
-import { SITE } from './site.js'
+import { FOOTNOTE, PAGES, RESPONSIBLE_USE } from '../src/content.ts'
+import type { ContentBlock, Faq, FormatRow, Page, Platform, Section, Step } from '../src/content.ts'
+import { SITE } from './site.ts'
 
-const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
-const esc = (text) => String(text).replace(/[&<>"]/g, (char) => ESCAPES[char])
+const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
+const esc = (text: string): string => text.replace(/[&<>"]/g, (char) => ESCAPES[char] ?? char)
 
-const slug = (text) =>
+const slug = (text: string): string =>
   text
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
@@ -15,11 +16,11 @@ const slug = (text) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
 
-export const pageUrl = (page) => SITE.url + page.path
+export const pageUrl = (page: Page): string => SITE.url + page.path
 
 // ---------- <head> ----------
 
-function jsonLd(page) {
+function jsonLd(page: Page): string {
   const data = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -50,7 +51,7 @@ function jsonLd(page) {
   return JSON.stringify(data, null, 2).replace(/</g, '\\u003c')
 }
 
-export function renderHead(page) {
+export function renderHead(page: Page): string {
   const url = esc(pageUrl(page))
   const title = esc(page.title)
   const description = esc(page.description)
@@ -77,7 +78,7 @@ ${jsonLd(page)}
 
 // ---------- Conteúdo visível ----------
 
-function renderSteps(steps) {
+function renderSteps(steps: Step[]): string {
   const items = steps
     .map(
       (step, index) => `
@@ -92,7 +93,7 @@ function renderSteps(steps) {
         </ol>`
 }
 
-function renderTable(rows) {
+function renderTable(rows: FormatRow[]): string {
   const body = rows
     .map(
       (row) => `
@@ -118,11 +119,11 @@ function renderTable(rows) {
         </div>`
 }
 
-function renderBlock(block) {
+function renderBlock(block: ContentBlock): string {
   if (typeof block === 'string') return `<p class="section__text">${esc(block)}</p>`
-  if (block.steps) return renderSteps(block.steps)
-  if (block.table) return renderTable(block.table)
-  if (block.links) {
+  if ('steps' in block) return renderSteps(block.steps)
+  if ('table' in block) return renderTable(block.table)
+  if ('links' in block) {
     const pages = block.links.map((path) => {
       const target = PAGES.find((other) => other.path === path)
       if (!target) throw new Error(`Link para página que não existe: ${path}`)
@@ -131,14 +132,14 @@ function renderBlock(block) {
     return `<ul class="related">${relatedItems(pages)}
         </ul>`
   }
-  if (block.list) {
+  if ('list' in block) {
     const items = block.list.map((item) => `\n          <li>${esc(item)}</li>`).join('')
     return `<ul class="section__list">${items}\n        </ul>`
   }
   throw new Error(`Bloco de conteúdo desconhecido: ${JSON.stringify(block)}`)
 }
 
-function renderSection({ title, content }) {
+function renderSection({ title, content }: Section): string {
   const id = `${slug(title)}-title`
   return `
       <section class="section" aria-labelledby="${id}">
@@ -147,7 +148,7 @@ function renderSection({ title, content }) {
       </section>`
 }
 
-function renderFaq(faq) {
+function renderFaq(faq: Faq[]): string {
   const items = faq
     .map(
       (item) => `
@@ -165,7 +166,7 @@ function renderFaq(faq) {
       </section>`
 }
 
-const relatedItems = (pages) =>
+const relatedItems = (pages: Page[]): string =>
   pages
     .map(
       (other) => `
@@ -176,7 +177,7 @@ const relatedItems = (pages) =>
     )
     .join('')
 
-function renderRelated(page) {
+function renderRelated(page: Page): string {
   const items = relatedItems(PAGES.filter((other) => other !== page))
   return `
       <nav class="section" aria-labelledby="related-title">
@@ -186,7 +187,7 @@ function renderRelated(page) {
       </nav>`
 }
 
-function renderResponsibleUse() {
+function renderResponsibleUse(): string {
   return `
       <section class="section section--note" aria-labelledby="use-title">
         <h2 id="use-title" class="section__title">Uso responsável</h2>
@@ -195,10 +196,10 @@ function renderResponsibleUse() {
 }
 
 // Ícones de linha, na cor do texto do site: indicam compatibilidade, não são a marca do site.
-const svg = (inner) =>
+const svg = (inner: string): string =>
   `<svg class="platforms__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${inner}</svg>`
 
-const PLATFORMS = [
+const PLATFORMS: { id: Platform; name: string; icon: string }[] = [
   {
     id: 'youtube',
     name: 'YouTube',
@@ -217,11 +218,11 @@ const PLATFORMS = [
 ]
 
 /** Faixa "Funciona com" na home e nas páginas de plataforma, com link para cada uma. */
-function renderPlatforms(page) {
+function renderPlatforms(page: Page): string {
   if (!page.isBrandHeading && !page.platform) return ''
   const items = PLATFORMS.map((platform) => {
     const target = PAGES.find((other) => other.platform === platform.id)
-    if (!target) throw new Error(`Falta a página da plataforma ${platform.id} em src/content.js`)
+    if (!target) throw new Error(`Falta a página da plataforma ${platform.id} em src/content.ts`)
     const current = page === target ? ' aria-current="page"' : ''
     return `
             <li><a class="platforms__link" href="${esc(target.path)}"${current}>${platform.icon}${esc(platform.name)}</a></li>`
@@ -238,7 +239,7 @@ function renderPlatforms(page) {
  * Mesma marcação do SearchForm: o campo já aparece antes do JavaScript e, quando o React
  * assume o #root, nada muda de lugar na tela (sem salto de layout).
  */
-function renderToolPlaceholder(page) {
+function renderToolPlaceholder(page: Page): string {
   return `<div id="root" class="tool" data-format="${esc(page.format)}">
       <form class="search">
         <label class="search__label" for="video-url">Link do vídeo</label>
@@ -251,7 +252,7 @@ function renderToolPlaceholder(page) {
     </div>`
 }
 
-export function renderBody(page) {
+export function renderBody(page: Page): string {
   const home = page.isBrandHeading
     ? ''
     : `<a class="masthead__home" href="/">${esc(SITE.name)}</a>\n        `

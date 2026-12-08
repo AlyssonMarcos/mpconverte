@@ -24,7 +24,7 @@ do YouTube em MP4 ou extrair o áudio em MP3.
 3. Mensagens para o usuário em português, sem citar as tecnologias usadas (yt-dlp, ffmpeg,
    Spring, Java etc.).
 4. Não mexa em `frontend/`. Se a mudança afeta textos do site (ex.: um limite citado em
-   `frontend/src/content.js`), diga no relatório o que precisa mudar lá para o agente
+   `frontend/src/content.ts`), diga no relatório o que precisa mudar lá para o agente
    responsável.
 5. Não faça commit nem deploy; entregue a mudança e o resultado dos testes.
 

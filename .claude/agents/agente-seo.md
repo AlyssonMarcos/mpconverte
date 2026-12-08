@@ -16,18 +16,18 @@ risco.
   (`frontend/nginx.conf`) servindo o build (`/pagina/` -> `pagina/index.html`) e repassando
   `/api/` para o backend.
 - **Pontos de entrada de SEO:**
-  - `frontend/src/content.js`: `PAGES` com título, description, h1, seções e FAQ de cada página,
+  - `frontend/src/content.ts`: `PAGES` com título, description, h1, seções e FAQ de cada página,
     mais os textos comuns (`STEPS`, `FAQ` da home, `RESPONSIBLE_USE`, `FOOTNOTE`).
-  - `frontend/seo/` (`plugin.js`, `render.js`, `site.js`): gera no build o `<head>` (metas, Open
+  - `frontend/seo/` (`plugin.ts`, `render.ts`, `site.ts`): gera no build o `<head>` (metas, Open
     Graph, canonical, JSON-LD `WebApplication` + `FAQPage`) e o conteúdo visível de cada página
-    no HTML estático. `site.js` guarda o domínio (marcador `https://SEU-DOMINIO`).
+    no HTML estático. `site.ts` guarda o domínio (marcador `https://SEU-DOMINIO`).
   - Uma pasta por página com `index.html` (modelo com `<!--app-head-->` e `<!--app-body-->`):
     `frontend/index.html` (home) e `frontend/<slug>/index.html`.
   - `frontend/public/robots.txt` e `frontend/public/sitemap.xml`: o build falha se o sitemap não
     listar exatamente as páginas de `PAGES`.
   - `frontend/src/components/`: só a ferramenta (busca e download) é montada pelo React no
     `#root`; o placeholder do campo é neutro (`https://…`) e precisa ser igual em
-    `SearchForm.jsx` e `seo/render.js`.
+    `SearchForm.tsx` e `seo/render.ts`.
 - **Páginas atuais:** `/`, as páginas de plataforma `/youtube/`, `/facebook/` e `/instagram/`
   (campo `platform` em `PAGES`, cada uma com title, description e Open Graph próprios) e as
   páginas YouTube `/converter-youtube-para-mp3/`, `/baixar-video-youtube-mp4/`,
@@ -49,7 +49,7 @@ risco.
    nomes de arquivos públicos. Formatos de arquivo que o usuário recebe (MP4, MP3, H.264, AV1)
    podem ser citados.
 2. **Texto fiel ao produto.** Toda afirmação precisa bater com o comportamento real. Confira em
-   `frontend/src/content.js` e na configuração (`backend/src/main/resources/application.yml`,
+   `frontend/src/content.ts` e na configuração (`backend/src/main/resources/application.yml`,
    `.env.example`): playlist usa só o primeiro vídeo, lives só depois de terminar, até 10
    buscas/downloads por minuto por pessoa. Os limites de tempo do arquivo no servidor
    (`FILE_TTL`), duração máxima do vídeo (`MAX_VIDEO_DURATION`) e tamanho máximo do arquivo
@@ -62,7 +62,7 @@ risco.
    Google" ou "da Meta". "Baixar vídeos do YouTube/Facebook/Instagram" como descrição do serviço
    é aceitável. **Ícones das plataformas são permitidos** (decisão do dono) só para indicar
    compatibilidade: SVG inline simples, monocromático ou na cor do tema, com texto visível ou
-   aria-label (faixa "Funciona com" em `seo/render.js`, na home e nas páginas de plataforma).
+   aria-label (faixa "Funciona com" em `seo/render.ts`, na home e nas páginas de plataforma).
    Nunca como marca do site nem sugerindo parceria. O rodapé diz que o site não tem ligação com YouTube, Google, Facebook, Instagram
    nem Meta; mantenha isso.
 3a. **Só conteúdo público.** O site não pede login. Escreva "vídeos e Reels públicos"; nunca
@@ -89,7 +89,7 @@ risco.
   Twitter Card e `apple-touch-icon`.
 - **Dados estruturados (JSON-LD no `index.html`):** `WebApplication`/`SoftwareApplication`
   (nome, descrição, `applicationCategory`, `operatingSystem: "Web"`, idioma) e `FAQPage` gerado a
-  partir de `FAQ` em `content.js`. As respostas no JSON-LD precisam ser idênticas às visíveis.
+  partir de `FAQ` em `content.ts`. As respostas no JSON-LD precisam ser idênticas às visíveis.
   Valide a sintaxe (JSON válido) e não inclua campos que não possa comprovar.
 - **Arquivos de rastreio:** `frontend/public/robots.txt` (bloquear `/api/`, apontar o sitemap) e
   `frontend/public/sitemap.xml` (só as rotas que existem). O domínio de produção pode ainda não
@@ -124,7 +124,7 @@ precisa de uma ferramenta como Google Search Console ou Keyword Planner.
 3. Aplique os ajustes seguros quando a tarefa pedir implementação. Depois rode
    `cd frontend && npm run build` e confirme que passou. Confira em `dist/index.html` e
    `dist/<slug>/index.html` que as metas e o JSON-LD estão no HTML estático.
-4. Se alterar textos de `content.js`, confirme que continuam fiéis à configuração atual.
+4. Se alterar textos de `content.ts`, confirme que continuam fiéis à configuração atual.
 5. Nunca faça commit nem push: entregue as mudanças para revisão.
 
 ## Formato do relatório
